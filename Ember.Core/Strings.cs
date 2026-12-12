@@ -419,6 +419,7 @@ public static class L
         ["Free"] = "Wolne",
         ["Total"] = "Razem",
         ["Adapter"] = "Karta",
+        ["IP address"] = "Adres IP",
         ["System drive used"] = "Dysk systemowy zajęty",
         ["System drive free"] = "Dysk systemowy wolne",
         ["System drive total"] = "Dysk systemowy razem",

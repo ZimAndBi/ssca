@@ -41,6 +41,7 @@
 
     { "type": "rect", "name": "Network glass", "x": 167, "y": 202, "w": 146, "h": 104, "radius": 14, "color": "card", "stroke": "line" },
     { "type": "text", "name": "Network label", "x": 181, "y": 216, "text": "NETWORK", "size": 8.5, "weight": 600, "spacing": 1.5, "color": "dim" },
+    { "type": "text", "name": "Network IP", "x": 228, "y": 215, "w": 71, "align": "right", "text": "{net.ip}", "size": 9, "color": "a1" },
     { "type": "graph", "name": "Network graph", "x": 181, "y": 230, "w": 118, "h": 40, "sensor": "net.down", "points": 60, "thickness": 1.6, "colors": ["a1", "a2"], "glow": 3, "mode": "sweep dot" },
     { "type": "icon", "name": "Download icon", "x": 179, "y": 280, "size": 10, "glyph": "E74B", "color": "a1" },
     { "type": "text", "name": "Download", "x": 192, "y": 281, "text": "{net.down:rate}", "size": 11 },

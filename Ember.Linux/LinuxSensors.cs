@@ -237,6 +237,9 @@ public sealed class LinuxSensors : ISensorProvider
         }
         netName = ni.Name; lastRx = rx; lastTx = tx; lastNetT = now;
         s.S["net.name"] = ni.Name;
+        var ip = ni.GetIPProperties().UnicastAddresses
+            .FirstOrDefault(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)?.Address.ToString();
+        s.S["net.ip"] = ip ?? "--";
     }
 
     static bool IsVirtualNet(NetworkInterface n) =>

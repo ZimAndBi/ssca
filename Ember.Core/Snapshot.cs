@@ -32,7 +32,7 @@ public sealed class Snapshot
     {
         var s = new Snapshot { Seq = 1000 + (long)t, T = Math.Floor(t), Interval = 1 };
         DemoValues(t, s.V);
-        s.S["cpu.name"] = "Ryzen 5 9600X"; s.S["gpu.name"] = "RTX 5060 Ti"; s.S["net.name"] = "Ethernet";
+        s.S["cpu.name"] = "Ryzen 5 9600X"; s.S["gpu.name"] = "RTX 5060 Ti"; s.S["net.name"] = "Ethernet"; s.S["net.ip"] = "192.168.1.42";
         s.S["disk.name"] = "Lexar NM790"; s.S["sys.uptime"] = "3 h 24 min";
         AppWatch.Demo(s);
         // History is the same made-up signal one second at a time, so a graph shows what the values did.
@@ -81,7 +81,7 @@ public static class SensorCatalog
         new("gpu.vram", "VRAM used", "%", "GPU"), new("gpu.vram.used", "VRAM used", "GB", "GPU"), new("gpu.vram.total", "VRAM total", "GB", "GPU"),
         new("gpu.name", "Name", "", "GPU"),
         new("ram.load", "Used", "%", "RAM"), new("ram.used", "Used", "GB", "RAM"), new("ram.free", "Free", "GB", "RAM"), new("ram.total", "Total", "GB", "RAM"),
-        new("net.down", "Download", "B/s", "Network"), new("net.up", "Upload", "B/s", "Network"), new("net.name", "Adapter", "", "Network"),
+        new("net.down", "Download", "B/s", "Network"), new("net.up", "Upload", "B/s", "Network"), new("net.name", "Adapter", "", "Network"), new("net.ip", "IP address", "", "Network"),
         new("disk.used", "System drive used", "%", "Disk"), new("disk.free", "System drive free", "GB", "Disk"), new("disk.total", "System drive total", "GB", "Disk"),
         new("disk.temp", "Drive temperature", "°C", "Disk"), new("disk.name", "Drive name", "", "Disk"),
         new("time", "Time  {time:HH:mm}", "", "Time"), new("date", "Date  {date:dddd, d MMMM}", "", "Time"),
