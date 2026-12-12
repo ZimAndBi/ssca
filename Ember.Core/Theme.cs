@@ -25,7 +25,7 @@ public sealed class Theme
     [JsonIgnore] public string Id { get; set; } = "";
     [JsonIgnore] public bool BuiltIn { get; set; }
 
-    internal static readonly JsonSerializerOptions Json = new()
+    public static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
@@ -90,12 +90,14 @@ public sealed class Widget
 
 public static class Themes
 {
-    public static string UserDir => Path.Combine(App.DataDir, "themes");
+    public static string UserDir => Path.Combine(AppPaths.DataDir, "themes");
+
+    public static bool SuppressUserThemes { get; set; }
 
     public static List<Theme> LoadAll()
     {
         var list = new List<Theme>();
-        var asm = Assembly.GetExecutingAssembly();
+        var asm = typeof(Themes).Assembly;
         foreach (var res in asm.GetManifestResourceNames().Where(n => n.StartsWith("theme.")).OrderBy(n => n))
         {
             try
@@ -111,7 +113,7 @@ public static class Themes
         // Built-in order: alphabetical, but the default theme first.
         list.Sort((a, b) => a.Id == "studio" ? -1 : b.Id == "studio" ? 1 : string.CompareOrdinal(a.Id, b.Id));
         // Screenshots for the README show only what ships.
-        if (Directory.Exists(UserDir) && !App.Shots)
+        if (Directory.Exists(UserDir) && !SuppressUserThemes)
             foreach (var f in Directory.GetFiles(UserDir, "*.json").OrderBy(f => f))
             {
                 try
@@ -129,7 +131,7 @@ public static class Themes
     /// An app screen (screens/*.json) in the look of the current theme: its background, font and palette.
     public static Theme Screen(string id, Theme look)
     {
-        using var r = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream($"screen.{id}.json")!);
+        using var r = new StreamReader(typeof(Themes).Assembly.GetManifestResourceStream($"screen.{id}.json")!);
         var t = Theme.Parse(r.ReadToEnd());
         t.Id = id;
         t.BuiltIn = true;
@@ -152,7 +154,7 @@ public static class Themes
     public static void Save(Theme t)
     {
         Directory.CreateDirectory(UserDir);
-        App.WriteAtomic(Path.Combine(UserDir, t.Id + ".json"), t.ToJson());
+        AppPaths.WriteAtomic(Path.Combine(UserDir, t.Id + ".json"), t.ToJson());
         t.BuiltIn = false;
     }
 
@@ -184,7 +186,7 @@ public static class Themes
 /// static widgets are cached, digits are tabular so "41" -> "42" only touches one glyph, graphs can sweep instead of scroll.
 public sealed class Renderer : IDisposable
 {
-    public const int W = TuringLcd.Width, H = TuringLcd.Height;
+    public const int W = TuringProtocol.Width, H = TuringProtocol.Height;
     /// Panel text follows the UI language: decimal separator, day and month names.
     static CultureInfo Cu => L.Culture;
 
@@ -410,8 +412,40 @@ public sealed class Renderer : IDisposable
     static readonly ConcurrentDictionary<(string, int, int), SKTypeface> faces = new();
     static readonly ConcurrentDictionary<(IntPtr, float), float> digitWidths = new();
 
+    static readonly Dictionary<string, string[]> FontFallbacks = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Segoe UI Variable Display"] = ["Inter", "Noto Sans", "Ubuntu", "Cantarell", "Liberation Sans", "DejaVu Sans"],
+        ["Segoe UI Variable Text"] = ["Inter", "Noto Sans", "Ubuntu", "Cantarell", "Liberation Sans", "DejaVu Sans"],
+        ["Segoe UI"] = ["Inter", "Noto Sans", "Ubuntu", "Cantarell", "Liberation Sans", "DejaVu Sans"],
+        ["Bahnschrift"] = ["Barlow", "DIN Alternate", "Roboto Condensed", "Ubuntu Condensed", "Liberation Sans", "DejaVu Sans"],
+        ["JetBrains Mono"] = ["JetBrains Mono", "Cascadia Mono", "Ubuntu Mono", "Liberation Mono", "DejaVu Sans Mono"],
+        ["Cascadia Mono"] = ["Cascadia Mono", "JetBrains Mono", "Ubuntu Mono", "Liberation Mono", "DejaVu Sans Mono"],
+        ["Consolas"] = ["JetBrains Mono", "Liberation Mono", "DejaVu Sans Mono"],
+    };
+
     public static SKTypeface Face(string family, int weight = 400, int stretch = 5) =>
-        faces.GetOrAdd((family, weight, stretch), k => SKTypeface.FromFamilyName(k.Item1, (SKFontStyleWeight)k.Item2, (SKFontStyleWidth)k.Item3, SKFontStyleSlant.Upright) ?? SKTypeface.Default);
+        faces.GetOrAdd((family, weight, stretch), k => ResolveTypeface(k.Item1, (SKFontStyleWeight)k.Item2, (SKFontStyleWidth)k.Item3));
+
+    static SKTypeface ResolveTypeface(string family, SKFontStyleWeight weight, SKFontStyleWidth stretch)
+    {
+        var tf = SKTypeface.FromFamilyName(family, weight, stretch, SKFontStyleSlant.Upright);
+        if (tf != null && (string.Equals(tf.FamilyName, family, StringComparison.OrdinalIgnoreCase) || !OperatingSystem.IsLinux()))
+            return tf;
+        if (FontFallbacks.TryGetValue(family, out var candidates))
+        {
+            foreach (var cand in candidates)
+            {
+                var fb = SKTypeface.FromFamilyName(cand, weight, stretch, SKFontStyleSlant.Upright);
+                if (fb != null && string.Equals(fb.FamilyName, cand, StringComparison.OrdinalIgnoreCase))
+                {
+                    tf?.Dispose();
+                    return fb;
+                }
+                fb?.Dispose();
+            }
+        }
+        return tf ?? SKTypeface.Default;
+    }
 
     static SKFont MakeFont(SKTypeface tf, float size) => new(tf, size) { Edging = SKFontEdging.Antialias, Subpixel = true, Hinting = SKFontHinting.Slight };
 
@@ -558,9 +592,7 @@ public sealed class Renderer : IDisposable
     {
         if (w.Glyph == null || !int.TryParse(w.Glyph, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int cp)) return;
         float size = w.Size ?? 20;
-        using var f = MakeFont(Face(w.Font ?? "Segoe Fluent Icons"), size);
-        string g = char.ConvertFromUtf32(cp);
-        f.MeasureText(g, out var b);
+        var tf = Face(w.Font ?? "Segoe Fluent Icons");
         float bw = w.W > 0 ? w.W : size, bh = w.H > 0 ? w.H : size;
         float cx = w.X + bw / 2, cy = w.Y + bh / 2;
         state.Bounds = SKRect.Create(w.X, w.Y, bw, bh);
@@ -568,6 +600,22 @@ public sealed class Renderer : IDisposable
         using var p = Fill(cols[0]);
         using var sh = cols.Length > 1 ? Linear(state.Bounds, w.Angle ?? 90, cols) : null;
         p.Shader = sh;
+
+        if (!tf.ContainsGlyph(cp))
+        {
+            if (w.Glow is > 0)
+            {
+                using var gp = Fill(cols[0].WithAlpha((byte)(cols[0].Alpha * 0.8)));
+                gp.MaskFilter = Blur(w.Glow.Value);
+                DrawVectorGlyph(c, cp, cx, cy, size, gp);
+            }
+            DrawVectorGlyph(c, cp, cx, cy, size, p);
+            return;
+        }
+
+        using var f = MakeFont(tf, size);
+        string g = char.ConvertFromUtf32(cp);
+        f.MeasureText(g, out var b);
         if (w.Glow is > 0)
         {
             using var gp = Fill(cols[0].WithAlpha((byte)(cols[0].Alpha * 0.8)));
@@ -575,6 +623,102 @@ public sealed class Renderer : IDisposable
             c.DrawText(g, cx - b.MidX, cy - b.MidY, f, gp);
         }
         c.DrawText(g, cx - b.MidX, cy - b.MidY, f, p);
+    }
+
+    static void DrawVectorGlyph(SKCanvas c, int cp, float cx, float cy, float size, SKPaint fill)
+    {
+        float r = size * 0.44f;
+        float sw = Math.Max(1.2f, size * 0.1f);
+        using var stroke = new SKPaint
+        {
+            IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = sw,
+            StrokeCap = SKStrokeCap.Round, StrokeJoin = SKStrokeJoin.Round,
+            Color = fill.Color, Shader = fill.Shader, MaskFilter = fill.MaskFilter,
+        };
+        switch (cp)
+        {
+            case 0xE74B: // Download (arrow down)
+                c.DrawLine(cx, cy - r, cx, cy + r * 0.8f, stroke);
+                c.DrawLine(cx - r * 0.55f, cy + r * 0.25f, cx, cy + r * 0.85f, stroke);
+                c.DrawLine(cx + r * 0.55f, cy + r * 0.25f, cx, cy + r * 0.85f, stroke);
+                break;
+            case 0xE74A: // Upload (arrow up)
+                c.DrawLine(cx, cy + r, cx, cy - r * 0.8f, stroke);
+                c.DrawLine(cx - r * 0.55f, cy - r * 0.25f, cx, cy - r * 0.85f, stroke);
+                c.DrawLine(cx + r * 0.55f, cy - r * 0.25f, cx, cy - r * 0.85f, stroke);
+                break;
+            case 0xE945: // Power / Lightning
+            {
+                using var path = new SKPath();
+                path.MoveTo(cx + r * 0.15f, cy - r);
+                path.LineTo(cx - r * 0.55f, cy + r * 0.08f);
+                path.LineTo(cx + r * 0.05f, cy + r * 0.08f);
+                path.LineTo(cx - r * 0.15f, cy + r);
+                path.LineTo(cx + r * 0.55f, cy - r * 0.08f);
+                path.LineTo(cx - r * 0.05f, cy - r * 0.08f);
+                path.Close();
+                c.DrawPath(path, fill);
+                break;
+            }
+            case 0xE9D9: // Activity / Pulse
+            case 0xE95E:
+            {
+                using var path = new SKPath();
+                path.MoveTo(cx - r, cy);
+                path.LineTo(cx - r * 0.45f, cy);
+                path.LineTo(cx - r * 0.18f, cy - r * 0.75f);
+                path.LineTo(cx + r * 0.18f, cy + r * 0.75f);
+                path.LineTo(cx + r * 0.45f, cy);
+                path.LineTo(cx + r, cy);
+                c.DrawPath(path, stroke);
+                break;
+            }
+            case 0xE964: // Card / Memory chip
+            case 0xE950: // Processor
+            {
+                var box = new SKRect(cx - r * 0.65f, cy - r * 0.65f, cx + r * 0.65f, cy + r * 0.65f);
+                c.DrawRoundRect(box, sw, sw, stroke);
+                var core = new SKRect(cx - r * 0.28f, cy - r * 0.28f, cx + r * 0.28f, cy + r * 0.28f);
+                c.DrawRect(core, fill);
+                for (float d = -0.35f; d <= 0.36f; d += 0.35f)
+                {
+                    c.DrawLine(cx + d * r, cy - r * 0.65f, cx + d * r, cy - r, stroke);
+                    c.DrawLine(cx + d * r, cy + r * 0.65f, cx + d * r, cy + r, stroke);
+                    c.DrawLine(cx - r * 0.65f, cy + d * r, cx - r, cy + d * r, stroke);
+                    c.DrawLine(cx + r * 0.65f, cy + d * r, cx + r, cy + d * r, stroke);
+                }
+                break;
+            }
+            case 0xE9CA: // Temperature / Thermometer
+                c.DrawLine(cx, cy - r * 0.85f, cx, cy + r * 0.4f, stroke);
+                c.DrawCircle(cx, cy + r * 0.6f, r * 0.32f, fill);
+                break;
+            case 0xEDA2: // Disk
+                c.DrawRoundRect(new SKRect(cx - r * 0.75f, cy - r * 0.85f, cx + r * 0.75f, cy + r * 0.85f), sw, sw, stroke);
+                c.DrawLine(cx - r * 0.4f, cy + r * 0.45f, cx + r * 0.4f, cy + r * 0.45f, stroke);
+                break;
+            case 0xE917: // Clock
+                c.DrawCircle(cx, cy, r * 0.85f, stroke);
+                c.DrawLine(cx, cy, cx, cy - r * 0.48f, stroke);
+                c.DrawLine(cx, cy, cx + r * 0.38f, cy + r * 0.15f, stroke);
+                break;
+            case 0xE701: // Wi-Fi
+                c.DrawArc(new SKRect(cx - r, cy - r * 0.3f, cx + r, cy + r * 1.7f), -135, 90, false, stroke);
+                c.DrawArc(new SKRect(cx - r * 0.6f, cy + r * 0.1f, cx + r * 0.6f, cy + r * 1.3f), -135, 90, false, stroke);
+                c.DrawCircle(cx, cy + r * 0.7f, sw * 0.7f, fill);
+                break;
+            case 0xE8D6: // Music note
+                c.DrawCircle(cx - r * 0.35f, cy + r * 0.55f, r * 0.25f, fill);
+                c.DrawCircle(cx + r * 0.4f, cy + r * 0.35f, r * 0.25f, fill);
+                c.DrawLine(cx - r * 0.12f, cy + r * 0.5f, cx - r * 0.12f, cy - r * 0.7f, stroke);
+                c.DrawLine(cx + r * 0.62f, cy + r * 0.3f, cx + r * 0.62f, cy - r * 0.85f, stroke);
+                c.DrawLine(cx - r * 0.12f, cy - r * 0.7f, cx + r * 0.62f, cy - r * 0.85f, stroke);
+                break;
+            default:
+                c.DrawCircle(cx, cy, r * 0.65f, stroke);
+                c.DrawCircle(cx, cy, r * 0.2f, fill);
+                break;
+        }
     }
 
     // ---------- shapes ----------

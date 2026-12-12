@@ -19,16 +19,15 @@
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <TieredPGO>true</TieredPGO>
     <DebugType>embedded</DebugType>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Ember.Core\**;Ember.Linux\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="Ember.Core\Ember.Core.csproj" />
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
-    <PackageReference Include="SkiaSharp" Version="3.119.1" />
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="themes\*.json" LogicalName="theme.%(Filename).json" />
-    <EmbeddedResource Include="screens\*.json" LogicalName="screen.%(Filename).json" />
     <Resource Include="app.ico" Condition="Exists('app.ico')" />
   </ItemGroup>
 

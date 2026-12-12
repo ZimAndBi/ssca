@@ -1,0 +1,12 @@
+[Unit]
+Description=Ember for Turing Smart Screen 3.5"
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/ember --daemon
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

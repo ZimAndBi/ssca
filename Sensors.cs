@@ -75,49 +75,19 @@ public sealed class Snapshot
 
 public sealed record SensorInfo(string Key, string Label, string Unit, string Group);
 
-public sealed class Sensors : IDisposable
+public sealed class Sensors : ISensorProvider
 {
-    /// Friendly keys the built-in themes use. Raw LHM sensors are also exposed as "lhm:/identifier".
-    public static readonly SensorInfo[] Catalog =
-    [
-        new("cpu.load", "Load", "%", "CPU"), new("cpu.temp", "Temperature", "°C", "CPU"), new("cpu.clock", "Clock speed", "MHz", "CPU"),
-        new("cpu.power", "Power draw", "W", "CPU"), new("cpu.loadmax", "Busiest thread", "%", "CPU"), new("cpu.t1", "Thread 1 (cpu.t1 to cpu.tN)", "%", "CPU"),
-        new("cpu.name", "Name", "", "CPU"),
-        new("gpu.load", "Load", "%", "GPU"), new("gpu.temp", "Temperature", "°C", "GPU"), new("gpu.hotspot", "Hot spot", "°C", "GPU"),
-        new("gpu.memtemp", "Memory temperature", "°C", "GPU"), new("gpu.clock", "Clock speed", "MHz", "GPU"), new("gpu.memclock", "Memory clock", "MHz", "GPU"),
-        new("gpu.power", "Power draw", "W", "GPU"), new("gpu.fan", "Fan", "RPM", "GPU"), new("gpu.fanpct", "Fan", "%", "GPU"),
-        new("gpu.vram", "VRAM used", "%", "GPU"), new("gpu.vram.used", "VRAM used", "GB", "GPU"), new("gpu.vram.total", "VRAM total", "GB", "GPU"),
-        new("gpu.name", "Name", "", "GPU"),
-        new("ram.load", "Used", "%", "RAM"), new("ram.used", "Used", "GB", "RAM"), new("ram.free", "Free", "GB", "RAM"), new("ram.total", "Total", "GB", "RAM"),
-        new("net.down", "Download", "B/s", "Network"), new("net.up", "Upload", "B/s", "Network"), new("net.name", "Adapter", "", "Network"),
-        new("disk.used", "System drive used", "%", "Disk"), new("disk.free", "System drive free", "GB", "Disk"), new("disk.total", "System drive total", "GB", "Disk"),
-        new("disk.temp", "Drive temperature", "°C", "Disk"), new("disk.name", "Drive name", "", "Disk"),
-        new("time", "Time  {time:HH:mm}", "", "Time"), new("date", "Date  {date:dddd, d MMMM}", "", "Time"),
-        new("time.sec", "Seconds (smooth)", "s", "Time"), new("time.min", "Minutes (smooth)", "min", "Time"), new("time.hour", "Hours (smooth, 12 h)", "h", "Time"),
-        new("sys.uptime", "Uptime", "", "System"),
-        new("claude.block.cost", "Session cost", "$", "Claude Code"), new("claude.block.tokens", "Session tokens", "tok", "Claude Code"),
-        new("claude.block.left", "Session time left", "s", "Claude Code"), new("claude.block.elapsed", "Session time used", "%", "Claude Code"),
-        new("claude.block.pct", "Session limit used (estimate)", "%", "Claude Code"), new("claude.resetText", "Session reset", "", "Claude Code"),
-        new("claude.today.cost", "Cost today", "$", "Claude Code"), new("claude.today.tokens", "Tokens today", "tok", "Claude Code"),
-        new("claude.month.cost", "Cost this month", "$", "Claude Code"), new("claude.value", "Month against the plan price", "×", "Claude Code"),
-        new("claude.valueText", "Month against the plan price, as text", "", "Claude Code"), new("claude.sessions", "Open sessions", "", "Claude Code"),
-        new("claude.model", "Model", "", "Claude Code"), new("claude.status", "Status", "", "Claude Code"), new("claude.limit", "Limit note", "", "Claude Code"),
-        new("spotify.title", "Title", "", "Spotify"), new("spotify.artist", "Artist", "", "Spotify"), new("spotify.album", "Album", "", "Spotify"),
-        new("spotify.state", "Playing or paused", "", "Spotify"), new("spotify.pos", "Track position", "s", "Spotify"), new("spotify.dur", "Length", "s", "Spotify"),
-        new("spotify.progress", "Progress", "%", "Spotify"),
-    ];
-
-    public static readonly string[] HistoryKeys =
-    [
-        "cpu.load", "cpu.temp", "cpu.clock", "cpu.power", "cpu.loadmax", "gpu.load", "gpu.temp", "gpu.clock", "gpu.power", "gpu.vram", "gpu.fan",
-        "ram.load", "ram.used", "net.down", "net.up", "disk.temp",
-    ];
+    public static SensorInfo[] Catalog => SensorCatalog.All;
+    public static string[] HistoryKeys => SensorCatalog.HistoryKeys;
 
     public volatile Snapshot Current = Snapshot.Empty;
+    Snapshot ISensorProvider.Current => Current;
     public volatile SensorInfo[] Raw = [];
+    SensorInfo[] ISensorProvider.Raw => Raw;
     public volatile string LhmStatus = "starting";
+    string ISensorProvider.LhmStatus => LhmStatus;
     /// `--demo`: plausible fake readings instead of hardware, for screenshots.
-    public static bool Demo;
+    public static bool Demo { get => SensorCatalog.Demo; set => SensorCatalog.Demo = value; }
     public static readonly bool Elevated = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
 
     readonly Settings cfg;
@@ -331,8 +301,7 @@ public sealed class Sensors : IDisposable
             ?? gpus[0];
     }
 
-    public static IEnumerable<(string Id, string Name)> GpuChoices(Snapshot s) =>
-        s.S.Where(kv => kv.Key.StartsWith("gpuid:")).Select(kv => (kv.Key[6..], kv.Value));
+    public static IEnumerable<(string Id, string Name)> GpuChoices(Snapshot s) => SensorCatalog.GpuChoices(s);
 
     static void Collect(IHardware hw, Snapshot s, List<SensorInfo> raw, string group)
     {
@@ -370,12 +339,9 @@ public sealed class Sensors : IDisposable
         if (v is double d && !double.IsNaN(d) && !double.IsInfinity(d)) s.V[key] = d;
     }
 
-    static string Short(string name) => name
-        .Replace("NVIDIA GeForce ", "").Replace("NVIDIA ", "").Replace("AMD Radeon ", "Radeon ").Replace("AMD Ryzen", "Ryzen")
-        .Replace("Intel(R) Core(TM) ", "Core ").Replace(" Processor", "").Replace("(TM)", "").Replace("(R)", "")
-        .Replace(" 6-Core", "").Replace(" 8-Core", "").Replace(" 12-Core", "").Replace(" 16-Core", "").Trim();
+    static string Short(string name) => SensorCatalog.ShortName(name);
 
-    static string Uptime(TimeSpan t) => t.TotalDays >= 1 ? $"{(int)t.TotalDays} d {t.Hours} h" : t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes} min" : $"{t.Minutes} min";
+    static string Uptime(TimeSpan t) => SensorCatalog.FormatUptime(t);
 
     void Ram(Snapshot s)
     {

@@ -1,0 +1,2 @@
+# Turing Smart Screen 3.5" Rev A (USB 1a86:5722) - grant seat user & plugdev access without root, and ignore in ModemManager
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="5722", GROUP="plugdev", MODE="0660", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1", SYMLINK+="turing-lcd"

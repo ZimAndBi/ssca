@@ -1,0 +1,202 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Ember.MainWindow"
+        Title="Ember" Width="1180" Height="770" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="#202020" Foreground="#FFFFFF">
+
+  <Grid x:Name="RootGrid" ColumnDefinitions="Auto,*" RowDefinitions="*">
+    <!-- Sidebar -->
+    <Border x:Name="SideBar" Grid.Column="0" Width="220" Background="#202020" Padding="8,12">
+      <DockPanel LastChildFill="False">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="8,4,8,16">
+          <Image x:Name="Logo" Width="20" Height="20"/>
+          <TextBlock Text="Ember" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <RadioButton x:Name="NavScreen" DockPanel.Dock="Top" GroupName="nav" IsChecked="True" HorizontalAlignment="Stretch" Padding="10,8" Margin="0,2">Screen</RadioButton>
+        <RadioButton x:Name="NavThemes" DockPanel.Dock="Top" GroupName="nav" HorizontalAlignment="Stretch" Padding="10,8" Margin="0,2">Themes</RadioButton>
+        <RadioButton x:Name="NavEditor" DockPanel.Dock="Top" GroupName="nav" HorizontalAlignment="Stretch" Padding="10,8" Margin="0,2">Editor</RadioButton>
+        <RadioButton x:Name="NavSensors" DockPanel.Dock="Top" GroupName="nav" HorizontalAlignment="Stretch" Padding="10,8" Margin="0,2">Sensors</RadioButton>
+        <RadioButton x:Name="NavApps" DockPanel.Dock="Top" GroupName="nav" HorizontalAlignment="Stretch" Padding="10,8" Margin="0,2">Apps</RadioButton>
+        <RadioButton x:Name="NavSettings" DockPanel.Dock="Bottom" GroupName="nav" HorizontalAlignment="Stretch" Padding="10,8" Margin="0,2">Settings</RadioButton>
+      </DockPanel>
+    </Border>
+
+    <!-- Content Layer -->
+    <Border Grid.Column="1" Background="#272727" BorderBrush="#1A1A1A" BorderThickness="1,0,0,0" CornerRadius="8,0,0,0">
+      <Grid RowDefinitions="Auto,*">
+        <Grid Grid.Row="0" Margin="32,24,32,16" ColumnDefinitions="*,Auto">
+          <TextBlock x:Name="PageTitle" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <StackPanel x:Name="TopActions" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"/>
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="32,0,32,24">
+          <!-- Screen -->
+          <Grid x:Name="PageScreen" ColumnDefinitions="*,360">
+            <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Top">
+              <Border Classes="card" Padding="20">
+                <StackPanel Spacing="14">
+                  <Viewbox Stretch="Uniform" MaxWidth="900">
+                    <Border Width="496" Height="336" Padding="8" Background="#0C0C0C" CornerRadius="6">
+                      <Image x:Name="ScreenImage" Width="480" Height="320"/>
+                    </Border>
+                  </Viewbox>
+                  <Grid ColumnDefinitions="*,Auto,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <Ellipse x:Name="ConnDot" Width="8" Height="8" Fill="#9A9A9A" VerticalAlignment="Center"/>
+                      <TextBlock x:Name="ConnText" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock x:Name="FpsText" Grid.Column="1" Foreground="#C5C5C5" Margin="20,0,0,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="BwText" Grid.Column="2" Foreground="#C5C5C5" Margin="20,0,0,0" VerticalAlignment="Center"/>
+                  </Grid>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <ScrollViewer Grid.Column="1">
+              <StackPanel Spacing="8">
+                <Border Classes="card">
+                  <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock x:Name="LblTheme" Text="Theme" Classes="head" VerticalAlignment="Center"/>
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                        <Button x:Name="PrevTheme" Classes="ghost" Content="◀" Padding="8,4"/>
+                        <Button x:Name="NextTheme" Classes="ghost" Content="▶" Padding="8,4"/>
+                      </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="ThemeName" FontSize="20" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="ThemeDesc" Classes="sub"/>
+                    <Button x:Name="BrowseThemes" Classes="link" Content="All themes" HorizontalAlignment="Left"/>
+                  </StackPanel>
+                </Border>
+
+                <Border Classes="card">
+                  <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock x:Name="LblBrightness" Text="Brightness" VerticalAlignment="Center"/>
+                      <TextBlock x:Name="BrightText" Grid.Column="1" Foreground="#C5C5C5" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Slider x:Name="BrightSlider" Minimum="0" Maximum="100"/>
+                  </StackPanel>
+                </Border>
+
+                <Border Classes="card">
+                  <CheckBox x:Name="FlipSwitch" Content="Rotate 180°"/>
+                </Border>
+                <Border Classes="card">
+                  <CheckBox x:Name="SleepSwitch" Content="Sleep with the monitors"/>
+                </Border>
+                <Border Classes="card">
+                  <CheckBox x:Name="BlankSwitch" Content="Turn the screen off"/>
+                </Border>
+                <Border Classes="card">
+                  <CheckBox x:Name="TrafficSwitch" Content="Show traffic"/>
+                </Border>
+
+                <TextBlock x:Name="LblSensors" Text="Sensors" Classes="head" Margin="2,8,0,2"/>
+                <Border Classes="card">
+                  <StackPanel x:Name="SensorStatus" Spacing="8"/>
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+
+          <!-- Themes -->
+          <ScrollViewer x:Name="PageThemes" IsVisible="False">
+            <WrapPanel x:Name="Gallery"/>
+          </ScrollViewer>
+
+          <!-- Editor -->
+          <Grid x:Name="PageEditor" IsVisible="False" ColumnDefinitions="240,*,310">
+            <Border Classes="card" Padding="10">
+              <DockPanel>
+                <TextBlock x:Name="LblAdd" DockPanel.Dock="Top" Text="Add" Classes="head" Margin="4,0,0,8"/>
+                <UniformGrid x:Name="AddPanel" DockPanel.Dock="Top" Columns="2" Margin="0,0,0,12"/>
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="4,0,0,6">
+                  <TextBlock x:Name="LblLayers" Text="Layers" Classes="head" VerticalAlignment="Center"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                    <Button x:Name="LayerUp" Classes="ghost" Content="↑" Padding="6,2"/>
+                    <Button x:Name="LayerDown" Classes="ghost" Content="↓" Padding="6,2"/>
+                    <Button x:Name="LayerDup" Classes="ghost" Content="❐" Padding="6,2"/>
+                    <Button x:Name="LayerDel" Classes="ghost" Content="✕" Padding="6,2"/>
+                  </StackPanel>
+                </Grid>
+                <ListBox x:Name="Layers" Background="Transparent" BorderThickness="0"/>
+              </DockPanel>
+            </Border>
+
+            <Grid Grid.Column="1" Margin="14,0" RowDefinitions="Auto,*,Auto">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <TextBlock x:Name="EditorName" FontWeight="SemiBold"/>
+                  <TextBlock x:Name="EditorState" Foreground="#C5C5C5" FontSize="12" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock x:Name="LinkCost" Grid.Column="1" FontSize="12" Foreground="#C5C5C5" VerticalAlignment="Center"/>
+              </Grid>
+              <Viewbox Grid.Row="1" Stretch="Uniform" Margin="0,10">
+                <Border Padding="8" Background="#0C0C0C" CornerRadius="6">
+                  <Grid x:Name="CanvasHost" Width="480" Height="320" Background="#000000" Cursor="Cross" Focusable="True">
+                    <Image x:Name="EditImage" Width="480" Height="320"/>
+                    <Canvas x:Name="Overlay" Width="480" Height="320" IsHitTestVisible="False"/>
+                  </Grid>
+                </Border>
+              </Viewbox>
+              <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+                <TextBlock x:Name="EditHint" Classes="sub" Text="Drag to move. Arrows nudge 1 px, Shift+arrows 10 px. Hold Alt to stop snapping."/>
+                <TextBlock x:Name="CursorPos" Grid.Column="1" FontSize="12" Foreground="#9A9A9A"/>
+              </Grid>
+            </Grid>
+
+            <Border Grid.Column="2" Classes="card" Padding="14">
+              <ScrollViewer>
+                <StackPanel x:Name="Props" Spacing="6"/>
+              </ScrollViewer>
+            </Border>
+          </Grid>
+
+          <!-- Sensors -->
+          <Grid x:Name="PageSensors" IsVisible="False" RowDefinitions="Auto,*">
+            <Grid Grid.Row="0" ColumnDefinitions="320,*" Margin="0,0,0,14">
+              <TextBox x:Name="SensorSearch" Watermark="Search"/>
+              <TextBlock x:Name="LblCopyHint" Grid.Column="1" Text="Click a row to copy its key." Classes="sub" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+            </Grid>
+            <ScrollViewer Grid.Row="1">
+              <StackPanel x:Name="SensorList" Spacing="16"/>
+            </ScrollViewer>
+          </Grid>
+
+          <!-- Apps -->
+          <ScrollViewer x:Name="PageApps" IsVisible="False">
+            <StackPanel x:Name="AppsPanel" MaxWidth="960" Spacing="10"/>
+          </ScrollViewer>
+
+          <!-- Settings -->
+          <ScrollViewer x:Name="PageSettings" IsVisible="False">
+            <StackPanel x:Name="SettingsPanel" MaxWidth="960" Spacing="6"/>
+          </ScrollViewer>
+        </Grid>
+      </Grid>
+    </Border>
+
+    <!-- Toast & Modal overlays -->
+    <Border x:Name="ToastHost" Grid.ColumnSpan="2" IsVisible="False" IsHitTestVisible="False"
+            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,28"
+            Background="#2C2C2C" BorderBrush="#454545" BorderThickness="1" CornerRadius="8" Padding="14,10">
+      <TextBlock x:Name="ToastText" Foreground="#FFFFFF"/>
+    </Border>
+
+    <Border x:Name="ModalHost" Grid.ColumnSpan="2" IsVisible="False" Background="#B0050709">
+      <Border Classes="card" Width="440" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="14">
+          <TextBlock x:Name="ModalTitle" FontSize="18" FontWeight="SemiBold"/>
+          <TextBlock x:Name="ModalBody" Classes="sub"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+            <Button x:Name="ModalNo" Classes="ghost"/>
+            <Button x:Name="ModalYes" Classes="primary"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

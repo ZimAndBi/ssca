@@ -18,101 +18,6 @@ using SkiaSharp;
 
 namespace Ember;
 
-public sealed class Settings
-{
-    public string Theme { get; set; } = "studio";
-    public int Brightness { get; set; } = 50;
-    public bool Flip { get; set; } = true;
-    public int Fps { get; set; } = 30;
-    public string Port { get; set; } = "auto";
-    public string Net { get; set; } = "auto";
-    public string Gpu { get; set; } = "auto";
-    public bool Motherboard { get; set; }
-    public bool SleepWithMonitors { get; set; } = true;
-    public int Interval { get; set; } = 1000;
-    /// null = never chosen: autostart gets switched on the first time we run elevated.
-    public bool? Autostart { get; set; }
-    public string Language { get; set; } = "en";
-    /// The start-up card on the panel.
-    public bool Intro { get; set; } = true;
-    /// Panel colour correction (ColorFix): warm/cool shift -50..50, gamma, channel gains in %.
-    public int ColorTemp { get; set; }
-    public double Gamma { get; set; } = 1;
-    public int GainR { get; set; } = 100;
-    public int GainG { get; set; } = 100;
-    public int GainB { get; set; } = 100;
-    /// App screens (Apps.cs) that take turns with the theme while the app is in use.
-    public bool ClaudeApp { get; set; }
-    public bool SpotifyApp { get; set; }
-    public string ClaudePlan { get; set; } = "pro";
-    public int ThemeSecs { get; set; } = 15;
-    public int AppSecs { get; set; } = 10;
-    public bool AutoRotate { get; set; } = true;
-    /// Global shortcut for the next screen, e.g. "Ctrl+Alt+N" (Windows Forms key names). Empty: none.
-    public string NextScreenKey { get; set; } = "";
-
-    static string FilePath => Path.Combine(App.DataDir, "settings.json");
-
-    public static Settings Load(out bool firstRun)
-    {
-        firstRun = !File.Exists(FilePath);
-        if (firstRun) return new Settings();
-        try
-        {
-            var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath), Ember.Theme.Json) ?? new Settings();
-            if (!L.Languages.Contains(s.Language)) s.Language = "en";
-            // Built-in themes that were renamed in 1.0.
-            s.Theme = s.Theme switch { "rdzenie" => "cores", "zegar" => "clock", _ => s.Theme };
-            return s;
-        }
-        catch (Exception e)
-        {
-            Log.Error("settings", e);
-            try { File.Copy(FilePath, FilePath + ".bad", true); } catch { }
-            return new Settings();
-        }
-    }
-
-    public void Save()
-    {
-        if (App.Shots) return; // the UI test changes settings; the person's own must survive it
-        try { App.WriteAtomic(FilePath, JsonSerializer.Serialize(this, Ember.Theme.Json)); }
-        catch (Exception e) { Log.Error("settings save", e); }
-    }
-}
-
-public static class Log
-{
-    static readonly object gate = new();
-    static readonly HashSet<string> seen = new();
-
-    public static string FilePath => Path.Combine(App.DataDir, "ember.log");
-    public static void Info(string m) => Write("INFO", m);
-    public static void Warn(string m) => Write("WARN", m);
-    public static void Error(string what, Exception e) => Write("ERR ", $"{what}: {e}");
-
-    /// Logs a given failure only the first time, so a broken widget cannot flood the log at 30 fps.
-    public static void Once(string key, Exception e)
-    {
-        lock (seen) if (!seen.Add(key)) return;
-        Error(key, e);
-    }
-
-    static void Write(string level, string m)
-    {
-        lock (gate)
-        {
-            try
-            {
-                var fi = new FileInfo(FilePath);
-                if (fi.Exists && fi.Length > 1_000_000) File.Move(FilePath, FilePath + ".1", true);
-                File.AppendAllText(FilePath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {level} {m}{Environment.NewLine}");
-            }
-            catch { }
-        }
-    }
-}
-
 /// Start with Windows through Task Scheduler: a logon task with highest privileges starts us elevated without a UAC prompt,
 /// which LibreHardwareMonitor needs for CPU temperatures.
 public static class Autostart
@@ -299,7 +204,7 @@ sealed class Host : NativeWindow
 
 public static class App
 {
-    public static readonly string DataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Ember");
+    public static string DataDir => AppPaths.DataDir;
     public static Settings Cfg = new();
     public static Sensors Sensors = null!;
     public static Engine Engine = null!;
@@ -330,7 +235,7 @@ public static class App
             if (args.Contains("pl")) L.Lang = "pl";
             return SelfTest.Render(args.ElementAtOrDefault(ai + 1) ?? ".");
         }
-        if (args.Contains("--selftest")) return SelfTest.Run();
+        if (args.Contains("--selftest")) return SelfTest.Run(() => Sensors.PcieHook != null);
         ai = Array.IndexOf(args, "--make-icon");
         if (ai >= 0) { Icons.WriteIco(args.ElementAtOrDefault(ai + 1) ?? "app.ico"); return 0; }
 
@@ -362,6 +267,7 @@ public static class App
 
         ai = Array.IndexOf(args, "--screenshots");
         shotDir = ai >= 0 ? args.ElementAtOrDefault(ai + 1) : null;
+        if (Shots) { Settings.SuppressSave = true; Themes.SuppressUserThemes = true; }
         // The installer passes the language its wizard ran in, so the first start matches it.
         ai = Array.IndexOf(args, "--language");
         Run(startHidden: args.Contains("--autostart"), firstLanguage: ai >= 0 ? args.ElementAtOrDefault(ai + 1) : null);
@@ -377,11 +283,11 @@ public static class App
         L.Lang = Cfg.Language;
         AllThemes = Themes.LoadAll();
         var theme = (Shots ? null : AllThemes.FirstOrDefault(t => t.Id == Cfg.Theme)) ?? AllThemes[0];
-        Apps = new AppWatch(Cfg);
+        Apps = new AppWatch(Cfg, new MediaWatch(), () => Engine?.Theme);
         Apps.Start();
         Sensors = new Sensors(Cfg);
         Sensors.Start();
-        Engine = new Engine(Cfg, Sensors, theme);
+        Engine = new Engine(Cfg, Sensors, theme, new TuringLcd(), new WinPacer());
         Engine.Start();
         if (Sensors.Elevated)
         {
@@ -432,8 +338,8 @@ public static class App
         catch (Exception e) { Log.Error("theme watcher", e); }
     }
 
-    public const string RepoUrl = "https://github.com/cybvlsky/Ember";
-    public static string Version => typeof(App).Assembly.GetName().Version!.ToString(3);
+    public const string RepoUrl = AppPaths.RepoUrl;
+    public static string Version => AppPaths.Version;
 
     public static void ShowWindow(string? page = null)
     {
@@ -513,12 +419,7 @@ public static class App
         Cfg.Save();
     }
 
-    public static void WriteAtomic(string path, string text)
-    {
-        var tmp = path + ".tmp";
-        File.WriteAllText(tmp, text, new UTF8Encoding(false));
-        File.Move(tmp, path, true);
-    }
+    public static void WriteAtomic(string path, string text) => AppPaths.WriteAtomic(path, text);
 
     public static void OpenFolder(string dir)
     {
@@ -531,7 +432,7 @@ static class Tray
 {
     public static NotifyIcon Create()
     {
-        var ni = new NotifyIcon { Icon = Icons.Tray(), Text = "Ember", Visible = true };
+        var ni = new NotifyIcon { Icon = WinIcons.Tray(), Text = "Ember", Visible = true };
         var menu = new ContextMenuStrip { Renderer = new DarkRenderer(), ShowImageMargin = false, ShowCheckMargin = true, Font = new Font("Segoe UI", 9.5f) };
         menu.Opening += (_, _) => Fill(menu);
         Fill(menu);
@@ -630,97 +531,45 @@ static class Tray
     }
 }
 
-/// The Ember mark, drawn with Skia so the tray, the window, the exe icon and the panel match.
-public static class Icons
+/// Windows tray icon & high-resolution waitable timer pacer.
+public static class WinIcons
 {
-    static SKColor C(uint rgb) => new((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
-
-    public static SKBitmap Logo(int size)
-    {
-        var bmp = new SKBitmap(size, size, SKColorType.Bgra8888, SKAlphaType.Premul);
-        using var c = new SKCanvas(bmp);
-        c.Clear(SKColors.Transparent);
-        Draw(c, size);
-        return bmp;
-    }
-
-    /// A flat orange tile with a white E whose middle arm ends in a dot. Up to 32 px every edge is snapped to
-    /// whole pixels so the tray icon stays crisp.
-    public static void Draw(SKCanvas c, float s)
-    {
-        bool small = s <= 32;
-        float P(float f) => small ? MathF.Round(f * s) : f * s;
-        using var tile = new SKPaint { IsAntialias = true, Color = C(0xF2702F) };
-        c.DrawRoundRect(new SKRect(0, 0, s, s), s * .22f, s * .22f, tile);
-        using var ink = new SKPaint { IsAntialias = !small, Color = SKColors.White };
-        void Bar(float x0, float y0, float x1, float y1)
-        {
-            var r = new SKRect(P(x0), P(y0), P(x1), P(y1));
-            float k = small ? 0 : r.Height * .18f;
-            c.DrawRoundRect(r, k, k, ink);
-        }
-        Bar(.28f, .24f, .40f, .76f);
-        Bar(.28f, .24f, .70f, .355f);
-        Bar(.28f, .445f, .58f, .555f);
-        Bar(.28f, .645f, .70f, .76f);
-        ink.IsAntialias = true;
-        c.DrawCircle(s * .76f, small ? (P(.445f) + P(.555f)) / 2 : s * .5f, s * (small ? .075f : .065f), ink);
-    }
-
-    /// The card the panel shows for a few seconds when Ember starts.
-    public static SKBitmap Intro()
-    {
-        const int w = TuringLcd.Width, h = TuringLcd.Height;
-        var bmp = new SKBitmap(w, h, SKColorType.Bgra8888, SKAlphaType.Premul);
-        using var c = new SKCanvas(bmp);
-        c.Clear(C(0x1C1C1C));
-        c.Save();
-        c.Translate(w / 2f - 40, 58);
-        Draw(c, 80);
-        c.Restore();
-        using var bold = SKTypeface.FromFamilyName("Segoe UI Variable Display", SKFontStyleWeight.SemiBold, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright)
-            ?? SKTypeface.FromFamilyName("Segoe UI", SKFontStyle.Bold) ?? SKTypeface.Default;
-        using var regular = SKTypeface.FromFamilyName("Segoe UI Variable Text", SKFontStyle.Normal) ?? SKTypeface.FromFamilyName("Segoe UI", SKFontStyle.Normal) ?? SKTypeface.Default;
-        void Text(string text, SKTypeface tf, float size, float y, uint color)
-        {
-            using var f = new SKFont(tf, size) { Edging = SKFontEdging.SubpixelAntialias };
-            using var p = new SKPaint { IsAntialias = true, Color = C(color) };
-            c.DrawText(text, (w - f.MeasureText(text)) / 2, y, f, p);
-        }
-        Text("Ember", bold, 36, 190, 0xFFFFFF);
-        Text(L.F("version {0}", App.Version), regular, 14, 214, 0xC5C5C5);
-        Text("github.com/cybvlsky/Ember", regular, 13, 280, 0x9A9A9A);
-        Text(L.T("made by cybvlsky"), regular, 13, 299, 0x7A7A7A);
-        return bmp;
-    }
-
     public static Icon Tray()
     {
         int size = Math.Max(16, SystemInformation.SmallIconSize.Width);
-        using var logo = Logo(size);
+        using var logo = Icons.Logo(size);
         using var data = logo.Encode(SKEncodedImageFormat.Png, 100);
         using var ms = new MemoryStream(data.ToArray());
         using var bmp = new Bitmap(ms);
         return Icon.FromHandle(bmp.GetHicon());
     }
+}
 
-    public static void WriteIco(string path)
+sealed class WinPacer : IPacer
+{
+    readonly WaitHandle? timer;
+
+    public WinPacer()
     {
-        int[] sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];
-        var pngs = sizes.Select(sz => { using var b = Logo(sz); using var d = b.Encode(SKEncodedImageFormat.Png, 100); return d.ToArray(); }).ToArray();
-        using var f = File.Create(path);
-        using var w = new BinaryWriter(f);
-        w.Write((short)0); w.Write((short)1); w.Write((short)sizes.Length);
-        int offset = 6 + 16 * sizes.Length;
-        for (int i = 0; i < sizes.Length; i++)
-        {
-            w.Write((byte)(sizes[i] >= 256 ? 0 : sizes[i])); w.Write((byte)(sizes[i] >= 256 ? 0 : sizes[i]));
-            w.Write((byte)0); w.Write((byte)0); w.Write((short)1); w.Write((short)32);
-            w.Write(pngs[i].Length); w.Write(offset);
-            offset += pngs[i].Length;
-        }
-        foreach (var p in pngs) w.Write(p);
+        var h = CreateWaitableTimerExW(IntPtr.Zero, IntPtr.Zero, 0x2, 0x1F0003);
+        if (h != IntPtr.Zero) timer = new TimerHandle(h);
     }
+
+    public void Wait(double seconds, WaitHandle wake)
+    {
+        if (timer == null) { wake.WaitOne(TimeSpan.FromSeconds(seconds)); return; }
+        long due = -(long)(seconds * 10_000_000);
+        if (!SetWaitableTimerEx(timer.SafeWaitHandle, ref due, 0, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0)) { wake.WaitOne(TimeSpan.FromSeconds(seconds)); return; }
+        WaitHandle.WaitAny([timer, wake]);
+    }
+
+    sealed class TimerHandle : WaitHandle
+    {
+        public TimerHandle(IntPtr h) => SafeWaitHandle = new Microsoft.Win32.SafeHandles.SafeWaitHandle(h, true);
+    }
+
+    [DllImport("kernel32", SetLastError = true)] static extern IntPtr CreateWaitableTimerExW(IntPtr attributes, IntPtr name, uint flags, uint access);
+    [DllImport("kernel32", SetLastError = true)] static extern bool SetWaitableTimerEx(Microsoft.Win32.SafeHandles.SafeWaitHandle h, ref long due, int period, IntPtr completion, IntPtr arg, IntPtr wakeContext, uint tolerableDelay);
 }
 
 /// Downloads the official PawnIO installer, checks the signature and runs it. Used by the Screen page and by

@@ -11,16 +11,17 @@ namespace Ember;
 /// `Ember.exe --render <dir>`: PNG of each theme with demo data plus how much bandwidth it needs while animating.
 public static class SelfTest
 {
-    public static int Run()
+    public static int Run(Func<bool>? checkPcieHook = null)
     {
+        Directory.CreateDirectory(AppPaths.DataDir);
         var log = new List<string>();
         int fails = 0;
         void Check(bool ok, string what) { log.Add((ok ? "ok   " : "FAIL ") + what); if (!ok) fails++; }
 
         Span<byte> b = stackalloc byte[6];
-        TuringLcd.Pack(b, 0, 0, 479, 319, 197);
+        TuringProtocol.Pack(b, 0, 0, 479, 319, 197);
         Check(b.SequenceEqual(new byte[] { 0, 0, 7, 125, 63, 197 }), "pack full screen rect");
-        TuringLcd.Pack(b, 123, 45, 200, 99, 197);
+        TuringProtocol.Pack(b, 123, 45, 200, 99, 197);
         Check(b.SequenceEqual(new byte[] { 30, 194, 211, 32, 99, 197 }), "pack arbitrary rect");
 
         using (var bmp = new SKBitmap(FrameDiff.W, FrameDiff.H, SKColorType.Bgra8888, SKAlphaType.Premul))
@@ -80,7 +81,7 @@ public static class SelfTest
         }
 
         Check(Renderer.Format(double.NaN, null) == "--", "format NaN");
-        Check(Sensors.PcieHook != null, "LHM NVIDIA PCIe throughput hook present");
+        if (checkPcieHook != null) Check(checkPcieHook(), "LHM NVIDIA PCIe throughput hook present");
         var tint = new Settings();
         Check(ColorFix.Lut(tint) == null, "neutral colour settings leave the frame alone");
         tint.ColorTemp = 50;
@@ -185,7 +186,7 @@ public static class SelfTest
         Check(ClaudeUsage.Pretty("claude-opus-5-5") == "Opus 5.5" && ClaudeUsage.Pretty("claude-sonnet-4-5-20250929") == "Sonnet 4.5", "Claude model names");
 
         log.Add(fails == 0 ? "ALL OK" : $"{fails} FAILED");
-        File.WriteAllLines(Path.Combine(App.DataDir, "selftest.txt"), log);
+        File.WriteAllLines(Path.Combine(AppPaths.DataDir, "selftest.txt"), log);
         foreach (var l in log) Console.WriteLine(l);
         return fails;
     }

@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
+
+namespace Ember;
+
+public static class LinuxApp
+{
+    public static Settings Cfg = new();
+    public static LinuxSensors Sensors = null!;
+    public static Engine Engine = null!;
+    public static AppWatch Apps = null!;
+    public static List<Theme> AllThemes = new();
+    static LinuxIpc? ipc;
+    static LogindPowerMonitor? power;
+    static FileSystemWatcher? watcher;
+    static int shuttingDown;
+
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        Directory.CreateDirectory(AppPaths.DataDir);
+        Directory.CreateDirectory(AppPaths.StateDir);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Error("unhandled", (Exception)e.ExceptionObject);
+        TaskScheduler.UnobservedTaskException += (_, e) => { Log.Error("task", e.Exception); e.SetObserved(); };
+
+        int ai = Array.IndexOf(args, "--render");
+        if (ai >= 0)
+        {
+            if (args.Contains("pl")) L.Lang = "pl";
+            return SelfTest.Render(args.ElementAtOrDefault(ai + 1) ?? ".");
+        }
+        if (args.Contains("--selftest")) return SelfTest.Run();
+        if (args.Contains("--demo")) SensorCatalog.Demo = true;
+
+        // CLI commands forwarded to a running instance via Unix socket
+        if (args.Contains("--quit")) return LinuxIpc.SendCommand("quit") ? 0 : 1;
+        if (args.Contains("--next-screen")) return LinuxIpc.SendCommand("next-screen") ? 0 : 1;
+        if (args.Contains("--blank")) return LinuxIpc.SendCommand("blank") ? 0 : 1;
+        ai = Array.IndexOf(args, "--theme");
+        if (ai >= 0 && args.ElementAtOrDefault(ai + 1) is { } th) return LinuxIpc.SendCommand("theme:" + th) ? 0 : 1;
+        ai = Array.IndexOf(args, "--brightness");
+        if (ai >= 0 && args.ElementAtOrDefault(ai + 1) is { } br) return LinuxIpc.SendCommand("brightness:" + br) ? 0 : 1;
+
+        if (!args.Contains("--daemon") && LinuxIpc.SendCommand("show")) return 0;
+        if (args.Contains("--daemon") && LinuxIpc.SendCommand("ping"))
+        {
+            Console.WriteLine("Ember is already running.");
+            return 0;
+        }
+
+        StartBackend();
+
+        if (args.Contains("--daemon"))
+        {
+            var quit = new ManualResetEventSlim(false);
+            Console.CancelKeyPress += (_, e) => { e.Cancel = true; quit.Set(); };
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => quit.Set();
+            ipc?.Start(cmd => HandleIpc(cmd, () => quit.Set()));
+            quit.Wait();
+            ShutdownNow();
+            return 0;
+        }
+
+        App.StartHidden = args.Contains("--autostart");
+        var builder = AppBuilder.Configure<App>()
+            .UsePlatformDetect()
+            .LogToTrace();
+        return builder.StartWithClassicDesktopLifetime(args);
+    }
+
+    public static void StartBackend()
+    {
+        Log.Info($"start {Environment.ProcessPath} (linux)");
+        Cfg = Settings.Load(out bool firstRun);
+        L.Lang = Cfg.Language;
+        AllThemes = Themes.LoadAll();
+        var theme = AllThemes.FirstOrDefault(t => t.Id == Cfg.Theme) ?? AllThemes[0];
+        Apps = new AppWatch(Cfg, new MprisMediaWatch(), () => Engine?.Theme);
+        Apps.Start();
+        Sensors = new LinuxSensors(Cfg, Apps);
+        Sensors.Start();
+        Engine = new Engine(Cfg, Sensors, theme, new LinuxTuringLcd());
+        Engine.Start();
+        power = new LogindPowerMonitor(Engine);
+        power.Start();
+        ipc = new LinuxIpc();
+        WatchThemes();
+        if (firstRun) Cfg.Save();
+    }
+
+    public static void StartGuiIpc()
+    {
+        ipc?.Start(cmd => HandleIpc(cmd, () => Dispatcher.UIThread.Post(Quit)));
+    }
+
+    static void HandleIpc(string cmd, Action onQuit)
+    {
+        if (cmd == "ping") return;
+        if (cmd == "show") Dispatcher.UIThread.Post(() => App.ShowWindow());
+        else if (cmd == "quit") onQuit();
+        else if (cmd == "next-screen") Engine.StepScreen();
+        else if (cmd == "blank") Engine.Blank = !Engine.Blank;
+        else if (cmd.StartsWith("theme:", StringComparison.Ordinal))
+        {
+            var id = cmd[6..];
+            if (AllThemes.FirstOrDefault(t => t.Id == id) is { } t) SetTheme(t);
+        }
+        else if (cmd.StartsWith("brightness:", StringComparison.Ordinal) && int.TryParse(cmd[11..], out int b))
+        {
+            Cfg.Brightness = Math.Clamp(b, 0, 100);
+            Cfg.Save();
+            Engine.Poke();
+        }
+    }
+
+    static void WatchThemes()
+    {
+        try
+        {
+            Directory.CreateDirectory(Themes.UserDir);
+            Timer? debounce = null;
+            void Changed(object? _, FileSystemEventArgs e)
+            {
+                debounce?.Dispose();
+                debounce = new Timer(_ =>
+                {
+                    AllThemes = Themes.LoadAll();
+                    if (Engine.HoldTheme) return;
+                    var cur = AllThemes.FirstOrDefault(t => t.Id == Engine.Theme.Id);
+                    if (cur == null || cur.ToJson() == Engine.Theme.ToJson()) return;
+                    Engine.Theme = cur;
+                    Log.Info($"theme {cur.Id} changed on disk");
+                }, null, 400, Timeout.Infinite);
+            }
+            watcher = new FileSystemWatcher(Themes.UserDir, "*.json") { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName };
+            watcher.Changed += Changed;
+            watcher.Created += Changed;
+            watcher.Renamed += Changed;
+            watcher.EnableRaisingEvents = true;
+        }
+        catch (Exception e) { Log.Error("theme watcher", e); }
+    }
+
+    public static void SetTheme(Theme t)
+    {
+        Engine.Theme = t;
+        Cfg.Theme = t.Id;
+        Cfg.Save();
+    }
+
+    public static void OpenUrl(string url)
+    {
+        try { Process.Start(new ProcessStartInfo("xdg-open", url) { UseShellExecute = false }); }
+        catch (Exception e) { Log.Warn("xdg-open: " + e.Message); }
+    }
+
+    public static void OpenFolder(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        OpenUrl(dir);
+    }
+
+    public static void Quit()
+    {
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime dt)
+            dt.Shutdown();
+    }
+
+    public static void ShutdownNow()
+    {
+        if (Interlocked.Exchange(ref shuttingDown, 1) == 1) return;
+        Log.Info("stop");
+        watcher?.Dispose();
+        ipc?.Dispose();
+        power?.Dispose();
+        Engine?.Dispose();
+        Sensors?.Dispose();
+        Apps?.Dispose();
+        Cfg.Save();
+    }
+}

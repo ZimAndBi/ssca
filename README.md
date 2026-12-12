@@ -5,7 +5,7 @@
 <h1 align="center">Ember</h1>
 
 <p align="center">
-  Windows software for the <b>Turing Smart Screen 3.5"</b> (TURZX) USB display.<br>
+  Windows and Linux software for the <b>Turing Smart Screen 3.5"</b> (TURZX) USB display.<br>
   Animated themes, a layout editor, real CPU and GPU temperatures and screens for Claude Code and Spotify, without the 1 fps.
 </p>
 
@@ -24,6 +24,7 @@ The little 3.5" screens sold as Turing Smart Screen, TURZX or USB35INCHIPSV2 com
 
 ## Install
 
+### Windows
 1. Download `Ember-Setup-x.y.z.exe` from [Releases](https://github.com/cybvlsky/Ember/releases/latest).
 2. Run it. Ember ships with its own .NET runtime, so there is nothing else to install. It goes into the Start menu and starts with Windows.
 3. Leave *Install the PawnIO driver* ticked if you want CPU temperature (see [Sensors](#sensors)).
@@ -31,6 +32,19 @@ The little 3.5" screens sold as Turing Smart Screen, TURZX or USB35INCHIPSV2 com
 The installer isn't code-signed yet, so SmartScreen may say "Windows protected your PC". Click *More info*, then *Run anyway*. Uninstall it from Settings > Apps like anything else. Your own themes stay in `%APPDATA%\Ember`.
 
 Windows 10 (version 2004 or newer) or 11, 64-bit.
+
+### Linux (Debian / Ubuntu / Mint)
+1. Download `ember_x.y.z_amd64.deb` (or `arm64.deb`) from [Releases](https://github.com/cybvlsky/Ember/releases/latest).
+2. Install it:
+   ```bash
+   sudo apt install ./ember_x.y.z_amd64.deb
+   ```
+   The package includes a `udev` rule (`/usr/lib/udev/rules.d/99-ember-turing.rules`) so Ember can talk to the screen without root. Replug the screen once after installing if it was already connected.
+3. Launch **Ember** from your application menu, or run it headless as a background service:
+   ```bash
+   systemctl --user enable --now ember
+   ```
+   Configuration and user themes live in `~/.config/ember`.
 
 **Which screen.** Ember talks to the Turing Smart Screen 3.5" revision A: USB ID `1a86:5722`, shows up as a COM port, sold under the Turing and TURZX names. The 2.1", 5" and 8.8" models and the XuanFang revision B speak other protocols and don't work yet. Close the vendor app first, only one program can hold the port.
 
@@ -72,10 +86,10 @@ Got one of your own? Post it in [Share your themes](https://github.com/cybvlsky/
   </tr>
 </table>
 
-Turn them on under *Apps*. While Claude Code (or the Claude app) is open or music is playing, the panel shows the theme for 15 seconds, then each app screen for 10, fading through black between them. Both times can be changed, and a global shortcut steps theme > Claude > Spotify > theme by hand, with or without the automatic switching. The app screens take the background, font and colours of whatever theme is on.
+Turn them on under *Apps*. While Claude Code (or the Claude app) is open or music is playing, the panel shows the theme for 15 seconds, then each app screen for 10, fading through black between them. Both times can be changed, and a global shortcut on Windows (or `ember --next-screen` bound in your Linux desktop shortcuts) steps theme > Claude > Spotify > theme by hand, with or without the automatic switching. The app screens take the background, font and colours of whatever theme is on.
 
 - **Claude Code** reads Claude Code's own session logs in `~/.claude/projects`: cost and tokens in the current five-hour session and when it resets, today, and the month at API prices next to the price of your plan. Once you have hit a limit, the logs say when that session ended and roughly how much it held, which gives an estimate of how much of the limit is used. Nothing is sent anywhere and no credentials are read. Usage on claude.ai or the phone shares the limit but isn't in those logs, so treat the limit as an estimate.
-- **Spotify** comes from the Windows media controls: the cover, title, artist, album and progress, with the progress bar in the cover's colour.
+- **Spotify** comes from the Windows media controls on Windows, or D-Bus (`MPRIS2`) on Linux: the cover, title, artist, album and progress, with the progress bar in the cover's colour.
 
 The same values work in your own themes. The editor's *Add* list has *Music*, *Cover* and *Claude* blocks, and any text can use keys like `{spotify.title}`, `{spotify.pos:mss}` or `{claude.block.cost:usd}`.
 
@@ -97,7 +111,7 @@ The editor is a canvas with layers. Drag things, resize them, let them snap to e
 
 These panels tend to come out blue. *Settings > Screen colors* has colour temperature, gamma and a gain per channel. Only the panel is corrected, the preview keeps the theme's own colours.
 
-The tray icon has the rest: theme, brightness, turn the screen off, quit. When Windows turns the monitors off or the PC goes to sleep, the panel goes dark too.
+The tray icon has the rest: theme, brightness, turn the screen off, quit. When the PC goes to sleep (or when Windows turns the monitors off), the panel goes dark too.
 
 ## Why the stock software runs at 1 fps
 
@@ -116,7 +130,7 @@ On the right, pink marks every pixel that crossed the link during ten seconds of
 
 ## Sensors
 
-Ember reads the hardware through [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor):
+On Windows, Ember reads the hardware through [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor):
 
 - CPU: load overall and per thread, clock, power, temperature
 - GPU (NVIDIA, AMD, Intel): load, temperature, hot spot, memory junction, clocks, power, fan, VRAM
@@ -124,9 +138,11 @@ Ember reads the hardware through [LibreHardwareMonitor](https://github.com/Libre
 
 Any other sensor LibreHardwareMonitor finds is available too. The Sensors page lists them all with their keys.
 
-CPU temperature needs administrator rights and the PawnIO driver. Ember starts itself from Task Scheduler with administrator rights, so there is no UAC prompt at logon. [PawnIO](https://github.com/namazso/PawnIO.Setup) is the signed driver LibreHardwareMonitor now uses in place of WinRing0, the old driver that many monitoring tools shipped and that antivirus software flags. The installer, or the button on the Screen page, downloads the official PawnIO setup and checks that it is signed by its author before running it.
+CPU temperature on Windows needs administrator rights and the PawnIO driver. Ember starts itself from Task Scheduler with administrator rights, so there is no UAC prompt at logon. [PawnIO](https://github.com/namazso/PawnIO.Setup) is the signed driver LibreHardwareMonitor now uses in place of WinRing0, the old driver that many monitoring tools shipped and that antivirus software flags. The installer, or the button on the Screen page, downloads the official PawnIO setup and checks that it is signed by its author before running it.
 
 Ember leaves the riskier parts of LibreHardwareMonitor off: memory SPD over SMBus is never touched and motherboard sensors are opt-in.
+
+On Linux, Ember reads sensors natively from `/proc`, `/sys/class/hwmon`, `/sys/class/drm` (AMD/Intel GPUs), and `libnvidia-ml.so.1` (NVIDIA GPUs) without needing root privileges or extra drivers. All `hwmon` entries are also exposed on the Sensors page.
 
 ## What it costs
 
@@ -145,7 +161,7 @@ If you write your own monitoring tool, one thing worth knowing: LibreHardwareMon
 
 ## Make your own theme
 
-The editor is the easy way. Themes are JSON files in `%APPDATA%\Ember\themes`, so you can also write them by hand and share them with *Export* and *Import*.
+The editor is the easy way. Themes are JSON files in `%APPDATA%\Ember\themes` (Windows) or `~/.config/ember/themes` (Linux), so you can also write them by hand and share them with *Export* and *Import*.
 
 ```json
 {
@@ -181,22 +197,38 @@ The interface and the built-in themes come in English and Polish (Settings > Lan
 
 You need the [.NET 9 SDK](https://dotnet.microsoft.com/download).
 
+### Windows
 ```
 git clone https://github.com/cybvlsky/Ember
 cd Ember
 dotnet run -c Release
 ```
 
+### Linux
+```bash
+git clone https://github.com/cybvlsky/Ember
+cd Ember
+dotnet run --project Ember.Linux -c Release
+```
+
+To build a self-contained `.deb` package on Linux:
+```bash
+dotnet publish Ember.Linux/Ember.Linux.csproj -c Release -r linux-x64 --self-contained true -o publish-linux
+./packaging/linux/build-deb.sh 1.0.2 amd64 publish-linux dist
+```
+
 A few switches help while working on it:
 
-- `Ember.exe --selftest` checks the protocol encoding, colour conversion, the diff sender against a virtual panel, the translations and every theme in both languages.
-- `Ember.exe --render <folder>` writes a PNG of every theme and app screen, its bandwidth heat map, a bandwidth report and the frames of the comparison above.
-- `Ember.exe --demo` runs on made-up sensor readings.
+- `--selftest` checks the protocol encoding, colour conversion, the diff sender against a virtual panel, the translations and every theme in both languages.
+- `--render <folder>` writes a PNG of every theme and app screen, its bandwidth heat map, a bandwidth report and the frames of the comparison above.
+- `--demo` runs on made-up sensor readings.
+- `--daemon` (Linux) runs headless in the background without opening a GUI window.
+- `--next-screen`, `--theme <id>`, `--brightness <0..100>`, `--blank`, `--quit` (Linux) control a running instance over its Unix socket.
 - `python tools/make-docs.py <Ember.exe>` rebuilds the images in this README.
 
 ## Releases
 
-GitHub Actions builds every release from a tag. Add a `## x.y.z` section to [CHANGELOG.md](CHANGELOG.md), commit, then `git tag vx.y.z` and `git push --tags`. The workflow runs the self-test, builds a self-contained installer with Inno Setup and publishes the release with that changelog section as its notes.
+GitHub Actions builds every release from a tag. Add a `## x.y.z` section to [CHANGELOG.md](CHANGELOG.md), commit, then `git tag vx.y.z` and `git push --tags`. The workflow runs the self-tests on Windows and Linux, builds a self-contained Windows installer with Inno Setup and Linux `.deb` packages (`amd64` and `arm64`), and publishes the release with that changelog section as its notes.
 
 ## How this was built
 

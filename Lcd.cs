@@ -14,15 +14,18 @@ namespace Ember;
 /// Writes block at that rate and cost nothing extra each: 300 rectangles of 16x8 move pixels as fast as one full frame,
 /// with the command and the pixels as separate writes or as one. Several commands in a single write crash the firmware.
 /// Raw Win32 handle instead of SerialPort: no hidden event thread that can blow up when the device is unplugged.
-public sealed class TuringLcd : IDisposable
+public sealed class TuringLcd : ILcdTransport
 {
-    public const int Width = 480, Height = 320;
-    const byte CmdReset = 101, CmdScreenOff = 108, CmdScreenOn = 109, CmdBrightness = 110, CmdOrientation = 121, CmdBitmap = 197;
-    const int Chunk = 16384;
+    public const int Width = TuringProtocol.Width, Height = TuringProtocol.Height;
+    const byte CmdReset = TuringProtocol.CmdReset, CmdScreenOff = TuringProtocol.CmdScreenOff, CmdScreenOn = TuringProtocol.CmdScreenOn,
+        CmdBrightness = TuringProtocol.CmdBrightness, CmdOrientation = TuringProtocol.CmdOrientation, CmdBitmap = TuringProtocol.CmdBitmap;
+    const int Chunk = TuringProtocol.Chunk;
 
     SafeFileHandle? h;
     public string? Port { get; private set; }
     public bool IsOpen => h is { IsInvalid: false, IsClosed: false };
+
+    List<string> ILcdTransport.FindPorts() => FindPorts();
 
     /// COM ports of connected rev A screens: USB enum entries of our VID/PID that are present in SERIALCOMM right now.
     public static List<string> FindPorts()
@@ -79,15 +82,7 @@ public sealed class TuringLcd : IDisposable
 
     public void Dispose() => Close();
 
-    public static void Pack(Span<byte> b, int x, int y, int ex, int ey, byte cmd)
-    {
-        b[0] = (byte)(x >> 2);
-        b[1] = (byte)(((x & 3) << 6) + (y >> 4));
-        b[2] = (byte)(((y & 15) << 4) + (ex >> 6));
-        b[3] = (byte)(((ex & 63) << 2) + (ey >> 8));
-        b[4] = (byte)(ey & 255);
-        b[5] = cmd;
-    }
+    public static void Pack(Span<byte> b, int x, int y, int ex, int ey, byte cmd) => TuringProtocol.Pack(b, x, y, ex, ey, cmd);
 
     void Cmd(byte cmd, int x = 0, int y = 0, int ex = 0, int ey = 0)
     {
