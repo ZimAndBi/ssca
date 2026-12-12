@@ -6,10 +6,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <AssemblyName>Ember</AssemblyName>
+    <AssemblyName>SSCA</AssemblyName>
     <RootNamespace>Ember</RootNamespace>
     <Version>1.0.2</Version>
-    <Product>Ember</Product>
+    <Product>SSCA</Product>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>

@@ -11,16 +11,16 @@
 
 [Setup]
 AppId={{5C1B7F0E-3E5B-4F7A-9C1D-8E2A4B6D0F13}
-AppName=Ember
+AppName=SSCA
 AppVersion={#Version}
-AppVerName=Ember {#Version}
+AppVerName=SSCA {#Version}
 AppPublisher=cybvlsky
 AppCopyright=Copyright (c) 2026 cybvlsky
-AppPublisherURL=https://github.com/cybvlsky/Ember
-AppSupportURL=https://github.com/cybvlsky/Ember/issues
-AppUpdatesURL=https://github.com/cybvlsky/Ember/releases
+AppPublisherURL=https://github.com/ZimAndBi/ssca
+AppSupportURL=https://github.com/ZimAndBi/ssca/issues
+AppUpdatesURL=https://github.com/ZimAndBi/ssca/releases
 VersionInfoVersion={#Version}
-DefaultDirName={autopf}\Ember
+DefaultDirName={autopf}\SSCA
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 DisableReadyPage=yes
@@ -29,10 +29,10 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir=..\dist
-OutputBaseFilename=Ember-Setup-{#Version}
+OutputBaseFilename=SSCA-Setup-{#Version}
 SetupIconFile=..\app.ico
-UninstallDisplayIcon={app}\Ember.exe
-UninstallDisplayName=Ember
+UninstallDisplayIcon={app}\SSCA.exe
+UninstallDisplayName=SSCA
 WizardStyle=modern
 WizardImageFile=wizard.bmp,wizard-2x.bmp
 WizardSmallImageFile=wizard-small.bmp,wizard-small-2x.bmp
@@ -51,8 +51,8 @@ en.PawnIo=Install the PawnIO driver (needed for CPU temperature)
 pl.PawnIo=Zainstaluj sterownik PawnIO (potrzebny do temperatury procesora)
 en.PawnIoStatus=Installing PawnIO...
 pl.PawnIoStatus=Instaluję PawnIO...
-en.Launch=Start Ember
-pl.Launch=Uruchom Ember
+en.Launch=Start SSCA
+pl.Launch=Uruchom SSCA
 
 [Tasks]
 Name: pawnio; Description: "{cm:PawnIo}"; Check: not PawnIoInstalled
@@ -61,16 +61,16 @@ Name: pawnio; Description: "{cm:PawnIo}"; Check: not PawnIoInstalled
 Source: "{#Source}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Ember"; Filename: "{app}\Ember.exe"
+Name: "{autoprograms}\SSCA"; Filename: "{app}\SSCA.exe"
 
 [Run]
 ; Ember downloads PawnIO's official installer, checks its signature and runs it (elevated, like this setup).
-Filename: "{app}\Ember.exe"; Parameters: "--install-pawnio"; StatusMsg: "{cm:PawnIoStatus}"; Tasks: pawnio; Flags: waituntilterminated
+Filename: "{app}\SSCA.exe"; Parameters: "--install-pawnio"; StatusMsg: "{cm:PawnIoStatus}"; Tasks: pawnio; Flags: waituntilterminated
 ; Started elevated it registers its logon task, so later starts need no UAC prompt.
-Filename: "{app}\Ember.exe"; Parameters: "--elevated --language {language}"; Description: "{cm:Launch}"; Flags: postinstall nowait skipifsilent runascurrentuser
+Filename: "{app}\SSCA.exe"; Parameters: "--elevated --language {language}"; Description: "{cm:Launch}"; Flags: postinstall nowait skipifsilent runascurrentuser
 
 [UninstallRun]
-Filename: "{app}\Ember.exe"; Parameters: "--quit"; RunOnceId: "QuitEmber"; Flags: runhidden waituntilterminated
+Filename: "{app}\SSCA.exe"; Parameters: "--quit"; RunOnceId: "QuitEmber"; Flags: runhidden waituntilterminated
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN Ember /F"; RunOnceId: "DeleteTask"; Flags: runhidden waituntilterminated
 
 [Code]
@@ -84,7 +84,7 @@ var
   Code: Integer;
 begin
   // A running Ember keeps its files open; ask it to darken the screen and exit before they are replaced.
-  if FileExists(ExpandConstant('{app}\Ember.exe')) then
-    Exec(ExpandConstant('{app}\Ember.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  if FileExists(ExpandConstant('{app}\SSCA.exe')) then
+    Exec(ExpandConstant('{app}\SSCA.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Result := '';
 end;

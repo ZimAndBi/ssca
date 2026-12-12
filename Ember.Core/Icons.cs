@@ -48,9 +48,9 @@ public static class Icons
             using var p = new SKPaint { IsAntialias = true, Color = C(color) };
             c.DrawText(text, (w - f.MeasureText(text)) / 2, y, f, p);
         }
-        Text("Ember", bold, 36, 190, 0xFFFFFF);
+        Text("SSCA", bold, 36, 190, 0xFFFFFF);
         Text(L.F("version {0}", AppPaths.Version), regular, 14, 214, 0xC5C5C5);
-        Text("github.com/cybvlsky/Ember", regular, 13, 280, 0x9A9A9A);
+        Text("github.com/ZimAndBi/ssca", regular, 13, 280, 0x9A9A9A);
         Text(L.T("made by cybvlsky"), regular, 13, 299, 0x7A7A7A);
         return bmp;
     }

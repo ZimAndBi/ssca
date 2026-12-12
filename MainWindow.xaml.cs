@@ -470,7 +470,7 @@ public partial class MainWindow : Window
         StatusRow(T("Graphics card"), !double.IsNaN(s.Get("gpu.temp")), s.Str("gpu.name") ?? T("none"));
         if (!elevated)
         {
-            SensorStatus.Children.Add(new TextBlock { Text = T("CPU temperature needs administrator rights. Ember gets them on its own when it starts with Windows."), Style = (Style)FindResource("SubText"), Margin = new Thickness(0, 8, 0, 12) });
+            SensorStatus.Children.Add(new TextBlock { Text = T("CPU temperature needs administrator rights. SSCA gets them on its own when it starts with Windows."), Style = (Style)FindResource("SubText"), Margin = new Thickness(0, 8, 0, 12) });
             SensorStatus.Children.Add(Btn(T("Restart as administrator"), null, true, RestartElevated));
         }
         else if (pawn == null && !Sensors.Demo)
@@ -651,7 +651,7 @@ public partial class MainWindow : Window
 
     void ImportTheme()
     {
-        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = T("Ember theme") + " (*.json)|*.json", Title = T("Import theme") };
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = T("SSCA theme") + " (*.json)|*.json", Title = T("Import theme") };
         if (dlg.ShowDialog(this) != true) return;
         try
         {
@@ -661,7 +661,7 @@ public partial class MainWindow : Window
             BuildGallery();
             Toast(L.F("Imported {0}", t.Name));
         }
-        catch (Exception e) { Toast(T("Not an Ember theme: ") + e.Message, true); }
+        catch (Exception e) { Toast(T("Not an SSCA theme: ") + e.Message, true); }
     }
 
     // ---------- sensors page ----------
@@ -807,7 +807,7 @@ public partial class MainWindow : Window
         Row(T("Port"), null, Combo(ports, cfg.Port, v => { cfg.Port = v; cfg.Save(); App.Engine.Reconnect(); }));
         Row(T("Frame rate limit"), T("Small animations reach this. Large changes take longer, the USB link moves about 157 KB/s."),
             Chips(new[] { (15, "15"), (24, "24"), (30, "30"), (45, "45"), (60, "60") }, cfg.Fps, v => { cfg.Fps = v; cfg.Save(); }));
-        Row(T("Intro when Ember starts"), T("Logo, version and link on the screen for a few seconds."), Toggle(cfg.Intro, v => { cfg.Intro = v; cfg.Save(); }, sw));
+        Row(T("Intro when SSCA starts"), T("Logo, version and link on the screen for a few seconds."), Toggle(cfg.Intro, v => { cfg.Intro = v; cfg.Save(); }, sw));
         Row(T("Connection"), null, new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -852,10 +852,10 @@ public partial class MainWindow : Window
         {
             bool ok = v ? Autostart.Enable() : Autostart.Disable();
             if (ok) { App.Cfg.Autostart = v; App.Cfg.Save(); }
-            Toast(ok ? (v ? T("Ember will start with Windows") : T("Ember will not start with Windows")) : T("Could not change the startup task"), !ok);
+            Toast(ok ? (v ? T("SSCA will start with Windows") : T("SSCA will not start with Windows")) : T("Could not change the startup task"), !ok);
         }, sw);
         autostart.IsEnabled = elevated;
-        Row(T("Start with Windows"), elevated ? T("Runs from Task Scheduler with sensor access, no UAC prompt.") : T("Needs Ember running as administrator."), autostart);
+        Row(T("Start with Windows"), elevated ? T("Runs from Task Scheduler with sensor access, no UAC prompt.") : T("Needs SSCA running as administrator."), autostart);
         if (!elevated) Row(T("Administrator rights"), null, Btn(T("Restart as administrator"), null, false, RestartElevated));
 
         Section(T("Language"));
@@ -868,10 +868,10 @@ public partial class MainWindow : Window
 
         Section(T("About"));
         var version = typeof(App).Assembly.GetName().Version!.ToString(3);
-        Row(L.F("Ember {0}", version), T("Made by cybvlsky for the Turing Smart Screen 3.5\" (revision A)."), new StackPanel
+        Row(L.F("SSCA {0}", version), T("Made by cybvlsky for the Turing Smart Screen 3.5\" (revision A)."), new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Children = { Btn("GitHub", null, false, () => App.OpenUrl(App.RepoUrl)), Gap(), Btn(T("Log"), null, false, () => App.OpenFolder(App.DataDir)), Gap(), Btn(T("Quit Ember"), null, false, App.Quit) },
+            Children = { Btn("GitHub", null, false, () => App.OpenUrl(App.RepoUrl)), Gap(), Btn(T("Log"), null, false, () => App.OpenFolder(App.DataDir)), Gap(), Btn(T("Quit SSCA"), null, false, App.Quit) },
         });
     }
 

@@ -257,7 +257,7 @@ public partial class MainWindow
     void Export()
     {
         if (draft == null) return;
-        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = T("Ember theme") + " (*.json)|*.json", FileName = Themes.NewId(draft.Name, []) + ".json" };
+        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = T("SSCA theme") + " (*.json)|*.json", FileName = Themes.NewId(draft.Name, []) + ".json" };
         if (dlg.ShowDialog(this) != true) return;
         File.WriteAllText(dlg.FileName, draft.ToJson());
         Toast(T("Exported"));

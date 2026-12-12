@@ -78,11 +78,11 @@ public static class LinuxAutostart
 {
     static string ServicePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-        ".config", "systemd", "user", "ember.service");
+        ".config", "systemd", "user", "ssca.service");
 
     static string DesktopAutostartPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-        ".config", "autostart", "ember.desktop");
+        ".config", "autostart", "ssca.desktop");
 
     public static bool Exists() => File.Exists(ServicePath) || File.Exists(DesktopAutostartPath);
 
@@ -95,10 +95,10 @@ public static class LinuxAutostart
             File.WriteAllText(DesktopAutostartPath, $"""
                 [Desktop Entry]
                 Type=Application
-                Name=Ember
+                Name=SSCA
                 Comment=Turing Smart Screen 3.5" monitor
                 Exec="{exe}" --autostart
-                Icon=ember
+                Icon=ssca
                 Terminal=false
                 Categories=System;Monitor;
                 X-GNOME-Autostart-enabled=true

@@ -471,7 +471,7 @@ public partial class MainWindow : Window
         {
             Title = T("Import theme"),
             AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType(T("Ember theme")) { Patterns = ["*.json"] }],
+            FileTypeFilter = [new FilePickerFileType(T("SSCA theme")) { Patterns = ["*.json"] }],
         });
         if (files.Count == 0) return;
         try
@@ -484,7 +484,7 @@ public partial class MainWindow : Window
             BuildGallery();
             Toast(L.F("Imported {0}", t.Name));
         }
-        catch (Exception e) { Toast(T("Not an Ember theme: ") + e.Message, true); }
+        catch (Exception e) { Toast(T("Not an SSCA theme: ") + e.Message, true); }
     }
 
     // ---------- sensors page ----------
@@ -626,7 +626,7 @@ public partial class MainWindow : Window
         Row(T("Port"), null, Combo(ports, cfg.Port, v => { cfg.Port = v; cfg.Save(); LinuxApp.Engine.Reconnect(); }));
         Row(T("Frame rate limit"), T("Small animations reach this. Large changes take longer, the USB link moves about 157 KB/s."),
             Chips(new[] { (15, "15"), (24, "24"), (30, "30"), (45, "45"), (60, "60") }, cfg.Fps, v => { cfg.Fps = v; cfg.Save(); }));
-        Row(T("Intro when Ember starts"), T("Logo, version and link on the screen for a few seconds."), Toggle(cfg.Intro, v => { cfg.Intro = v; cfg.Save(); }));
+        Row(T("Intro when SSCA starts"), T("Logo, version and link on the screen for a few seconds."), Toggle(cfg.Intro, v => { cfg.Intro = v; cfg.Save(); }));
         Row(T("Connection"), null, new StackPanel
         {
             Orientation = Orientation.Horizontal, Spacing = 8,
@@ -676,10 +676,10 @@ public partial class MainWindow : Window
         }));
 
         Section(T("About"));
-        Row(L.F("Ember {0}", AppPaths.Version), T("Made by cybvlsky for the Turing Smart Screen 3.5\" (revision A)."), new StackPanel
+        Row(L.F("SSCA {0}", AppPaths.Version), T("Made by cybvlsky for the Turing Smart Screen 3.5\" (revision A)."), new StackPanel
         {
             Orientation = Orientation.Horizontal, Spacing = 8,
-            Children = { Btn("GitHub", false, () => LinuxApp.OpenUrl(AppPaths.RepoUrl)), Btn(T("Log"), false, () => LinuxApp.OpenFolder(AppPaths.StateDir)), Btn(T("Quit Ember"), false, LinuxApp.Quit) },
+            Children = { Btn("GitHub", false, () => LinuxApp.OpenUrl(AppPaths.RepoUrl)), Btn(T("Log"), false, () => LinuxApp.OpenFolder(AppPaths.StateDir)), Btn(T("Quit SSCA"), false, LinuxApp.Quit) },
         });
     }
 
@@ -700,7 +700,7 @@ public partial class MainWindow : Window
             cfg.SpotifyApp, v => { cfg.SpotifyApp = v; cfg.Save(); LinuxApp.Engine.Poke(); UpdateApps(); });
 
         Section(T("Switching"), AppsPanel);
-        Row(T("Next screen shortcut"), "Bind a desktop shortcut to run: ember --next-screen", new TextBlock { Text = "ember --next-screen", FontFamily = new FontFamily("JetBrains Mono, monospace"), Foreground = SubBrush });
+        Row(T("Next screen shortcut"), "Bind a desktop shortcut to run: ssca --next-screen", new TextBlock { Text = "ssca --next-screen", FontFamily = new FontFamily("JetBrains Mono, monospace"), Foreground = SubBrush });
         Row(T("Switch on its own"), T("Off: app screens only come up with the shortcut."), Toggle(cfg.AutoRotate, v => { cfg.AutoRotate = v; cfg.Save(); }));
         Row(T("Theme"), T("How long the theme stays between app screens."),
             Chips(new[] { (10, "10 s"), (15, "15 s"), (30, "30 s"), (60, "60 s") }, cfg.ThemeSecs, v => { cfg.ThemeSecs = v; cfg.Save(); }));

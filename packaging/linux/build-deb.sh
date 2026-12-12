@@ -10,35 +10,35 @@ PKG_DIR="$(mktemp -d)"
 trap 'rm -rf "$PKG_DIR"' EXIT
 
 install -d "$PKG_DIR/DEBIAN"
-install -d "$PKG_DIR/opt/ember"
+install -d "$PKG_DIR/opt/ssca"
 install -d "$PKG_DIR/usr/bin"
 install -d "$PKG_DIR/usr/share/applications"
 install -d "$PKG_DIR/usr/share/icons/hicolor/512x512/apps"
 install -d "$PKG_DIR/usr/lib/udev/rules.d"
 install -d "$PKG_DIR/usr/lib/systemd/user"
 
-cp -a "$PUB_DIR"/. "$PKG_DIR/opt/ember/"
-chmod +x "$PKG_DIR/opt/ember/Ember"
-ln -s /opt/ember/Ember "$PKG_DIR/usr/bin/ember"
+cp -a "$PUB_DIR"/. "$PKG_DIR/opt/ssca/"
+chmod +x "$PKG_DIR/opt/ssca/SSCA"
+ln -s /opt/ssca/SSCA "$PKG_DIR/usr/bin/ssca"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-install -m 644 "$SCRIPT_DIR/ember.desktop" "$PKG_DIR/usr/share/applications/ember.desktop"
+install -m 644 "$SCRIPT_DIR/ember.desktop" "$PKG_DIR/usr/share/applications/ssca.desktop"
 if [ -f "$SCRIPT_DIR/ember.png" ]; then
-    install -m 644 "$SCRIPT_DIR/ember.png" "$PKG_DIR/usr/share/icons/hicolor/512x512/apps/ember.png"
+    install -m 644 "$SCRIPT_DIR/ember.png" "$PKG_DIR/usr/share/icons/hicolor/512x512/apps/ssca.png"
 fi
 install -m 644 "$SCRIPT_DIR/99-ember-turing.rules" "$PKG_DIR/usr/lib/udev/rules.d/99-ember-turing.rules"
-install -m 644 "$SCRIPT_DIR/ember.service" "$PKG_DIR/usr/lib/systemd/user/ember.service"
+install -m 644 "$SCRIPT_DIR/ember.service" "$PKG_DIR/usr/lib/systemd/user/ssca.service"
 
 cat > "$PKG_DIR/DEBIAN/control" <<EOF
-Package: ember
+Package: ssca
 Version: $VERSION
 Section: utils
 Priority: optional
 Architecture: $ARCH
-Maintainer: cybvlsky <github.com/cybvlsky/Ember>
+Maintainer: cybvlsky <github.com/ZimAndBi/ssca>
 Depends: libc6, libstdc++6, libfontconfig1, libx11-6
 Recommends: fonts-inter
-Description: Hardware monitor & theme studio for Turing Smart Screen 3.5"
+Description: SSCA hardware monitor & theme studio for Turing Smart Screen 3.5"
  Animated themes, a WYSIWYG layout editor, native Linux CPU/GPU sensors,
  Claude Code usage screen, and MPRIS2 Spotify integration at up to 30 fps.
 EOF
@@ -63,4 +63,4 @@ EOF
 chmod 755 "$PKG_DIR/DEBIAN/postrm"
 
 mkdir -p "$OUT_DIR"
-dpkg-deb --build --root-owner-group "$PKG_DIR" "$OUT_DIR/ember_${VERSION}_${ARCH}.deb"
+dpkg-deb --build --root-owner-group "$PKG_DIR" "$OUT_DIR/ssca_${VERSION}_${ARCH}.deb"

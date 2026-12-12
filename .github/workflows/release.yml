@@ -32,7 +32,7 @@ jobs:
       - name: Self-test
         shell: pwsh
         run: |
-          $p = Start-Process publish\Ember.exe -ArgumentList '--selftest' -Wait -PassThru
+          $p = Start-Process publish\SSCA.exe -ArgumentList '--selftest' -Wait -PassThru
           Get-Content "$env:APPDATA\Ember\selftest.txt"
           if ($p.ExitCode -ne 0) { throw "self-test failed ($($p.ExitCode))" }
 
@@ -46,8 +46,8 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Ember-Setup-${{ env.VERSION }}
-          path: dist/Ember-Setup-${{ env.VERSION }}.exe
+          name: SSCA-Setup-${{ env.VERSION }}
+          path: dist/SSCA-Setup-${{ env.VERSION }}.exe
 
   build-linux:
     runs-on: ubuntu-latest
@@ -82,7 +82,7 @@ jobs:
       - name: Self-test
         if: matrix.test
         run: |
-          ./publish-linux-${{ matrix.deb_arch }}/Ember --selftest
+          ./publish-linux-${{ matrix.deb_arch }}/SSCA --selftest
           cat "${XDG_CONFIG_HOME:-$HOME/.config}/ember/selftest.txt"
 
       - name: Build .deb
@@ -90,8 +90,8 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ember-${{ env.VERSION }}-${{ matrix.deb_arch }}.deb
-          path: dist/ember_${{ env.VERSION }}_${{ matrix.deb_arch }}.deb
+          name: ssca-${{ env.VERSION }}-${{ matrix.deb_arch }}.deb
+          path: dist/ssca_${{ env.VERSION }}_${{ matrix.deb_arch }}.deb
 
   release:
     needs: [build-windows, build-linux]
@@ -109,4 +109,4 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           awk "/^## \\[?${VERSION}\\]?/{flag=1; next} /^## /{flag=0} flag" CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" artifacts/* --title "Ember $VERSION" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" artifacts/* --title "SSCA $VERSION" --notes-file notes.md

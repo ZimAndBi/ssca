@@ -96,7 +96,7 @@ bold = ImageFont.truetype("seguisb.ttf", 80)
 reg = ImageFont.truetype("segoeui.ttf", 28)
 d.text((66, 306), "Ember", font=bold, fill=(255, 255, 255))
 d.text((74, 410), "for the Turing Smart Screen 3.5\"", font=reg, fill=(197, 197, 197))
-d.text((74, 450), "github.com/cybvlsky/Ember", font=reg, fill=(154, 154, 154))
+d.text((74, 450), "github.com/ZimAndBi/ssca", font=reg, fill=(154, 154, 154))
 social.convert("RGB").save(os.path.join(docs, "social.png"), optimize=True)
 
 # Every built-in theme in a slim bezel.

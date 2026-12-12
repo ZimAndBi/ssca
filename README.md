@@ -2,7 +2,7 @@
   <img src="docs/logo.png" width="96" alt="">
 </p>
 
-<h1 align="center">Ember</h1>
+<h1 align="center">SSCA</h1>
 
 <p align="center">
   Windows and Linux software for the <b>Turing Smart Screen 3.5"</b> (TURZX) USB display.<br>
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/cybvlsky/Ember/releases/latest"><b>Download the installer</b></a>
+  <a href="https://github.com/ZimAndBi/ssca/releases/latest"><b>Download the installer</b></a>
 </p>
 
 > [!NOTE]
@@ -25,8 +25,8 @@ The little 3.5" screens sold as Turing Smart Screen, TURZX or USB35INCHIPSV2 com
 ## Install
 
 ### Windows
-1. Download `Ember-Setup-x.y.z.exe` from [Releases](https://github.com/cybvlsky/Ember/releases/latest).
-2. Run it. Ember ships with its own .NET runtime, so there is nothing else to install. It goes into the Start menu and starts with Windows.
+1. Download `SSCA-Setup-x.y.z.exe` from [Releases](https://github.com/ZimAndBi/ssca/releases/latest).
+2. Run it. SSCA ships with its own .NET runtime, so there is nothing else to install. It goes into the Start menu and starts with Windows.
 3. Leave *Install the PawnIO driver* ticked if you want CPU temperature (see [Sensors](#sensors)).
 
 The installer isn't code-signed yet, so SmartScreen may say "Windows protected your PC". Click *More info*, then *Run anyway*. Uninstall it from Settings > Apps like anything else. Your own themes stay in `%APPDATA%\Ember`.
@@ -34,15 +34,15 @@ The installer isn't code-signed yet, so SmartScreen may say "Windows protected y
 Windows 10 (version 2004 or newer) or 11, 64-bit.
 
 ### Linux (Debian / Ubuntu / Mint)
-1. Download `ember_x.y.z_amd64.deb` (or `arm64.deb`) from [Releases](https://github.com/cybvlsky/Ember/releases/latest).
+1. Download `ssca_x.y.z_amd64.deb` (or `arm64.deb`) from [Releases](https://github.com/ZimAndBi/ssca/releases/latest).
 2. Install it:
    ```bash
-   sudo apt install ./ember_x.y.z_amd64.deb
+   sudo apt install ./ssca_x.y.z_amd64.deb
    ```
-   The package includes a `udev` rule (`/usr/lib/udev/rules.d/99-ember-turing.rules`) so Ember can talk to the screen without root. Replug the screen once after installing if it was already connected.
-3. Launch **Ember** from your application menu, or run it headless as a background service:
+   The package includes a `udev` rule (`/usr/lib/udev/rules.d/99-ember-turing.rules`) so SSCA can talk to the screen without root. Replug the screen once after installing if it was already connected.
+3. Launch **SSCA** from your application menu, or run it headless as a background service:
    ```bash
-   systemctl --user enable --now ember
+   systemctl --user enable --now ssca
    ```
    Configuration and user themes live in `~/.config/ember`.
 
@@ -75,7 +75,7 @@ Nine come built in. Every one of them was tuned against the link budget describe
   </tr>
 </table>
 
-Got one of your own? Post it in [Share your themes](https://github.com/cybvlsky/Ember/discussions/1).
+Got one of your own? Post it in [Share your themes](https://github.com/ZimAndBi/ssca/discussions/1).
 
 ## App screens
 
@@ -86,7 +86,7 @@ Got one of your own? Post it in [Share your themes](https://github.com/cybvlsky/
   </tr>
 </table>
 
-Turn them on under *Apps*. While Claude Code (or the Claude app) is open or music is playing, the panel shows the theme for 15 seconds, then each app screen for 10, fading through black between them. Both times can be changed, and a global shortcut on Windows (or `ember --next-screen` bound in your Linux desktop shortcuts) steps theme > Claude > Spotify > theme by hand, with or without the automatic switching. The app screens take the background, font and colours of whatever theme is on.
+Turn them on under *Apps*. While Claude Code (or the Claude app) is open or music is playing, the panel shows the theme for 15 seconds, then each app screen for 10, fading through black between them. Both times can be changed, and a global shortcut on Windows (or `ssca --next-screen` bound in your Linux desktop shortcuts) steps theme > Claude > Spotify > theme by hand, with or without the automatic switching. The app screens take the background, font and colours of whatever theme is on.
 
 - **Claude Code** reads Claude Code's own session logs in `~/.claude/projects`: cost and tokens in the current five-hour session and when it resets, today, and the month at API prices next to the price of your plan. Once you have hit a limit, the logs say when that session ended and roughly how much it held, which gives an estimate of how much of the limit is used. Nothing is sent anywhere and no credentials are read. Usage on claude.ai or the phone shares the limit but isn't in those logs, so treat the limit as an estimate.
 - **Spotify** comes from the Windows media controls on Windows, or D-Bus (`MPRIS2`) on Linux: the cover, title, artist, album and progress, with the progress bar in the cover's colour.
@@ -199,14 +199,14 @@ You need the [.NET 9 SDK](https://dotnet.microsoft.com/download).
 
 ### Windows
 ```
-git clone https://github.com/cybvlsky/Ember
+git clone https://github.com/ZimAndBi/ssca
 cd Ember
 dotnet run -c Release
 ```
 
 ### Linux
 ```bash
-git clone https://github.com/cybvlsky/Ember
+git clone https://github.com/ZimAndBi/ssca
 cd Ember
 dotnet run --project Ember.Linux -c Release
 ```

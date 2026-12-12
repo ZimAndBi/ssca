@@ -255,7 +255,7 @@ public partial class MainWindow
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             SuggestedFileName = Themes.NewId(draft.Name, []) + ".json",
-            FileTypeChoices = [new FilePickerFileType(T("Ember theme")) { Patterns = ["*.json"] }],
+            FileTypeChoices = [new FilePickerFileType(T("SSCA theme")) { Patterns = ["*.json"] }],
         });
         if (file?.TryGetLocalPath() is { } path)
         {

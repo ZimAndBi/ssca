@@ -432,7 +432,7 @@ static class Tray
 {
     public static NotifyIcon Create()
     {
-        var ni = new NotifyIcon { Icon = WinIcons.Tray(), Text = "Ember", Visible = true };
+        var ni = new NotifyIcon { Icon = WinIcons.Tray(), Text = "SSCA", Visible = true };
         var menu = new ContextMenuStrip { Renderer = new DarkRenderer(), ShowImageMargin = false, ShowCheckMargin = true, Font = new Font("Segoe UI", 9.5f) };
         menu.Opening += (_, _) => Fill(menu);
         Fill(menu);
@@ -443,7 +443,7 @@ static class Tray
         {
             var s = App.Sensors.Current;
             string Num(string k, string u) => double.IsNaN(s.Get(k)) ? "--" : s.Get(k).ToString("0") + u;
-            var text = $"Ember: {(App.Engine.Connected ? L.T("screen connected") : L.T("no screen"))}\nCPU {Num("cpu.load", "%")} {Num("cpu.temp", "°C")}   GPU {Num("gpu.load", "%")} {Num("gpu.temp", "°C")}";
+            var text = $"SSCA: {(App.Engine.Connected ? L.T("screen connected") : L.T("no screen"))}\nCPU {Num("cpu.load", "%")} {Num("cpu.temp", "°C")}   GPU {Num("gpu.load", "%")} {Num("gpu.temp", "°C")}";
             ni.Text = text.Length > 127 ? text[..127] : text;
         };
         t.Start();
@@ -453,7 +453,7 @@ static class Tray
     static void Fill(ContextMenuStrip menu)
     {
         menu.Items.Clear();
-        var open = new ToolStripMenuItem(L.T("Open Ember"), null, (_, _) => App.ShowWindow()) { Font = new Font(menu.Font, System.Drawing.FontStyle.Bold) };
+        var open = new ToolStripMenuItem(L.T("Open SSCA"), null, (_, _) => App.ShowWindow()) { Font = new Font(menu.Font, System.Drawing.FontStyle.Bold) };
         menu.Items.Add(open);
         menu.Items.Add(new ToolStripSeparator());
         var themes = new ToolStripMenuItem(L.T("Theme"));

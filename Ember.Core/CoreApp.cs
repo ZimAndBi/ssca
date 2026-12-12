@@ -9,7 +9,7 @@ namespace Ember;
 
 public static class AppPaths
 {
-    public const string RepoUrl = "https://github.com/cybvlsky/Ember";
+    public const string RepoUrl = "https://github.com/ZimAndBi/ssca";
 
     public static string Version =>
         (System.Reflection.Assembly.GetEntryAssembly() ?? typeof(AppPaths).Assembly).GetName().Version?.ToString(3) ?? "1.0.2";

@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Ember.MainWindow"
-        Title="Ember" Width="1180" Height="770" MinWidth="900" MinHeight="600"
+        Title="SSCA" Width="1180" Height="770" MinWidth="900" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Background="#202020" Foreground="#FFFFFF">
 
@@ -11,7 +11,7 @@
       <DockPanel LastChildFill="False">
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="8,4,8,16">
           <Image x:Name="Logo" Width="20" Height="20"/>
-          <TextBlock Text="Ember" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <TextBlock Text="SSCA" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
         </StackPanel>
 
         <RadioButton x:Name="NavScreen" DockPanel.Dock="Top" GroupName="nav" IsChecked="True" HorizontalAlignment="Stretch" Padding="10,8" Margin="0,2">Screen</RadioButton>

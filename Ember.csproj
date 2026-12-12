@@ -8,10 +8,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <AssemblyName>Ember</AssemblyName>
+    <AssemblyName>SSCA</AssemblyName>
     <RootNamespace>Ember</RootNamespace>
     <Version>1.0.2</Version>
-    <Product>Ember</Product>
+    <Product>SSCA</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon Condition="Exists('app.ico')">app.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

@@ -77,7 +77,7 @@ public sealed class App : Application
             tray = new TrayIcon
             {
                 Icon = icon,
-                ToolTipText = "Ember",
+                ToolTipText = "SSCA",
                 Menu = menu,
                 IsVisible = true,
             };
@@ -89,7 +89,7 @@ public sealed class App : Application
     static void RebuildTrayMenu(NativeMenu menu)
     {
         menu.Items.Clear();
-        var open = new NativeMenuItem(L.T("Open Ember"));
+        var open = new NativeMenuItem(L.T("Open SSCA"));
         open.Click += (_, _) => ShowWindow();
         menu.Items.Add(open);
         menu.Items.Add(new NativeMenuItemSeparator());

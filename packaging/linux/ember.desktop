@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Ember
+Name=SSCA
 Comment=Control and themes for Turing Smart Screen 3.5" (TURZX)
-Exec=/usr/bin/ember
-Icon=ember
+Exec=/usr/bin/ssca
+Icon=ssca
 Terminal=false
 Categories=System;Monitor;Utility;
-Keywords=turing;turzx;lcd;monitor;sensors;
-StartupWMClass=Ember
+Keywords=turing;turzx;lcd;monitor;sensors;ssca;
+StartupWMClass=SSCA

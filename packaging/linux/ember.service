@@ -1,10 +1,10 @@
 [Unit]
-Description=Ember for Turing Smart Screen 3.5"
+Description=SSCA for Turing Smart Screen 3.5"
 After=graphical-session.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/ember --daemon
+ExecStart=/usr/bin/ssca --daemon
 Restart=on-failure
 RestartSec=3
 
