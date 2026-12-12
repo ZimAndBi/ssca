@@ -5,41 +5,28 @@ using SkiaSharp;
 
 namespace Ember;
 
-/// The Ember mark, drawn with Skia so the tray, the window, the exe icon and the panel match.
+/// The Ember mark, loaded from the embedded logo asset so the tray, the window, the exe icon and the panel match.
 public static class Icons
 {
+    static readonly Lazy<SKBitmap> Source = new(() =>
+    {
+        using var s = typeof(Icons).Assembly.GetManifestResourceStream("logo.png")
+            ?? throw new InvalidOperationException("Missing embedded logo.png");
+        return SKBitmap.Decode(s) ?? throw new InvalidOperationException("Cannot decode logo.png");
+    });
+
     static SKColor C(uint rgb) => new((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
 
-    public static SKBitmap Logo(int size)
-    {
-        var bmp = new SKBitmap(size, size, SKColorType.Bgra8888, SKAlphaType.Premul);
-        using var c = new SKCanvas(bmp);
-        c.Clear(SKColors.Transparent);
-        Draw(c, size);
-        return bmp;
-    }
+    public static SKBitmap Logo(int size) =>
+        Source.Value.Resize(new SKImageInfo(size, size, SKColorType.Bgra8888, SKAlphaType.Premul),
+            new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear))
+        ?? Source.Value.Copy();
 
-    /// A flat orange tile with a white E whose middle arm ends in a dot. Up to 32 px every edge is snapped to
-    /// whole pixels so the tray icon stays crisp.
     public static void Draw(SKCanvas c, float s)
     {
-        bool small = s <= 32;
-        float P(float f) => small ? MathF.Round(f * s) : f * s;
-        using var tile = new SKPaint { IsAntialias = true, Color = C(0xF2702F) };
-        c.DrawRoundRect(new SKRect(0, 0, s, s), s * .22f, s * .22f, tile);
-        using var ink = new SKPaint { IsAntialias = !small, Color = SKColors.White };
-        void Bar(float x0, float y0, float x1, float y1)
-        {
-            var r = new SKRect(P(x0), P(y0), P(x1), P(y1));
-            float k = small ? 0 : r.Height * .18f;
-            c.DrawRoundRect(r, k, k, ink);
-        }
-        Bar(.28f, .24f, .40f, .76f);
-        Bar(.28f, .24f, .70f, .355f);
-        Bar(.28f, .445f, .58f, .555f);
-        Bar(.28f, .645f, .70f, .76f);
-        ink.IsAntialias = true;
-        c.DrawCircle(s * .76f, small ? (P(.445f) + P(.555f)) / 2 : s * .5f, s * (small ? .075f : .065f), ink);
+        using var p = new SKPaint { IsAntialias = true };
+        using var img = SKImage.FromBitmap(Source.Value);
+        c.DrawImage(img, new SKRect(0, 0, s, s), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear), p);
     }
 
     /// The card the panel shows for a few seconds when Ember starts.

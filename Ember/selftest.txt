@@ -1,0 +1,55 @@
+ok   pack full screen rect
+ok   pack arbitrary rect
+ok   565 white
+ok   565 black
+ok   565 red
+ok   565 blue
+ok   565 dither keeps mean grey (102,8)
+ok   full frame converges (41 rounds)
+ok   full frame sent once (307200 B)
+ok   60 rounds of random partial updates match the panel
+ok   single pixel change costs 2 B (2 B)
+ok   invalidate resends everything
+ok   format NaN
+ok   neutral colour settings leave the frame alone
+ok   warmer keeps red and pulls blue down (178)
+ok   gamma 2 darkens midtones only (64)
+ok   the panel gets the corrected white
+ok   format rate, Polish (12,0 MB/s)
+ok   format ghz, Polish
+ok   format rate (12.0 MB/s)
+ok   format rate KB (488 KB/s)
+ok   format ghz
+ok   Polish strings keep their placeholders ()
+ok   theme id (moj-motyw-ae)
+ok   hex colours
+ok   built-in themes load (9)
+ok   theme studio JSON round trip
+ok   theme aurora JSON round trip
+ok   theme clock JSON round trip
+ok   theme cores JSON round trip
+ok   theme ember JSON round trip
+ok   theme latte JSON round trip
+ok   theme mono JSON round trip
+ok   theme neon JSON round trip
+ok   theme terminal JSON round trip
+ok   start-up card renders
+ok   link use of Studio is measurable and fits (17,9 KB/s)
+ok   themes render in both languages without errors (0)
+ok   app screens render in every theme (0)
+ok   no cover: the theme accent
+ok   cover colour, darker on a light theme (#D15973 #7A3443)
+ok   format m:ss and h:mm
+ok   format tokens and dollars
+ok   rotation: theme first
+ok   rotation: apps in turn, then the theme
+ok   rotation: closed apps drop out
+ok   shortcut: theme > Claude > Spotify > theme
+ok   shortcut without rotation: the screen stays
+ok   a screen picked by hand gets its time, then rotation goes on
+ok   Claude log: duplicates and synthetic messages skipped (2)
+ok   Claude log: Opus 5.5 $4 + $20, Sonnet 4.5 $3 (27,00)
+ok   Claude log: plan value against Pro
+ok   Claude log: a limit hit ends the window (100%, 10800 s, Limit reached until 22:00)
+ok   Claude model names
+ALL OK

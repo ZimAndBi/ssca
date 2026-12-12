@@ -38,6 +38,8 @@ public static class LinuxApp
             return SelfTest.Render(args.ElementAtOrDefault(ai + 1) ?? ".");
         }
         if (args.Contains("--selftest")) return SelfTest.Run();
+        ai = Array.IndexOf(args, "--make-icon");
+        if (ai >= 0) { Icons.WriteIco(args.ElementAtOrDefault(ai + 1) ?? "app.ico"); return 0; }
         if (args.Contains("--demo")) SensorCatalog.Demo = true;
 
         // CLI commands forwarded to a running instance via Unix socket

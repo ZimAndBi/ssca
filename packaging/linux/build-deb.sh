@@ -13,6 +13,7 @@ install -d "$PKG_DIR/DEBIAN"
 install -d "$PKG_DIR/opt/ember"
 install -d "$PKG_DIR/usr/bin"
 install -d "$PKG_DIR/usr/share/applications"
+install -d "$PKG_DIR/usr/share/icons/hicolor/512x512/apps"
 install -d "$PKG_DIR/usr/lib/udev/rules.d"
 install -d "$PKG_DIR/usr/lib/systemd/user"
 
@@ -22,6 +23,9 @@ ln -s /opt/ember/Ember "$PKG_DIR/usr/bin/ember"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 install -m 644 "$SCRIPT_DIR/ember.desktop" "$PKG_DIR/usr/share/applications/ember.desktop"
+if [ -f "$SCRIPT_DIR/ember.png" ]; then
+    install -m 644 "$SCRIPT_DIR/ember.png" "$PKG_DIR/usr/share/icons/hicolor/512x512/apps/ember.png"
+fi
 install -m 644 "$SCRIPT_DIR/99-ember-turing.rules" "$PKG_DIR/usr/lib/udev/rules.d/99-ember-turing.rules"
 install -m 644 "$SCRIPT_DIR/ember.service" "$PKG_DIR/usr/lib/systemd/user/ember.service"
 

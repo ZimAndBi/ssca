@@ -16,6 +16,7 @@
   <ItemGroup>
     <EmbeddedResource Include="..\themes\*.json" LogicalName="theme.%(Filename).json" />
     <EmbeddedResource Include="..\screens\*.json" LogicalName="screen.%(Filename).json" />
+    <EmbeddedResource Include="Assets\logo.png" LogicalName="logo.png" />
   </ItemGroup>
 
 </Project>
