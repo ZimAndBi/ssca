@@ -868,7 +868,7 @@ public partial class MainWindow : Window
 
         Section(T("About"));
         var version = typeof(App).Assembly.GetName().Version!.ToString(3);
-        Row(L.F("SSCA {0}", version), T("Made by cybvlsky for the Turing Smart Screen 3.5\" (revision A)."), new StackPanel
+        Row(L.F("SSCA {0}", version), T("Made by ZimandBi for the Turing Smart Screen 3.5\" (revision A)."), new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Children = { Btn("GitHub", null, false, () => App.OpenUrl(App.RepoUrl)), Gap(), Btn(T("Log"), null, false, () => App.OpenFolder(App.DataDir)), Gap(), Btn(T("Quit SSCA"), null, false, App.Quit) },

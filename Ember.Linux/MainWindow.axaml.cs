@@ -676,7 +676,7 @@ public partial class MainWindow : Window
         }));
 
         Section(T("About"));
-        Row(L.F("SSCA {0}", AppPaths.Version), T("Made by cybvlsky for the Turing Smart Screen 3.5\" (revision A)."), new StackPanel
+        Row(L.F("SSCA {0}", AppPaths.Version), T("Made by ZimandBi for the Turing Smart Screen 3.5\" (revision A)."), new StackPanel
         {
             Orientation = Orientation.Horizontal, Spacing = 8,
             Children = { Btn("GitHub", false, () => LinuxApp.OpenUrl(AppPaths.RepoUrl)), Btn(T("Log"), false, () => LinuxApp.OpenFolder(AppPaths.StateDir)), Btn(T("Quit SSCA"), false, LinuxApp.Quit) },

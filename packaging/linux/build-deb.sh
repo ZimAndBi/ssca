@@ -35,7 +35,7 @@ Version: $VERSION
 Section: utils
 Priority: optional
 Architecture: $ARCH
-Maintainer: cybvlsky <github.com/ZimAndBi/ssca>
+Maintainer: ZimandBi <github.com/ZimAndBi/ssca>
 Depends: libc6, libstdc++6, libfontconfig1, libx11-6
 Recommends: fonts-inter
 Description: SSCA hardware monitor & theme studio for Turing Smart Screen 3.5"

@@ -51,7 +51,7 @@ public static class Icons
         Text("SSCA", bold, 36, 190, 0xFFFFFF);
         Text(L.F("version {0}", AppPaths.Version), regular, 14, 214, 0xC5C5C5);
         Text("github.com/ZimAndBi/ssca", regular, 13, 280, 0x9A9A9A);
-        Text(L.T("made by cybvlsky"), regular, 13, 299, 0x7A7A7A);
+        Text(L.T("made by ZimandBi"), regular, 13, 299, 0x7A7A7A);
         return bmp;
     }
 
