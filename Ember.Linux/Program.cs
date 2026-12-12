@@ -51,21 +51,28 @@ public static class LinuxApp
         ai = Array.IndexOf(args, "--brightness");
         if (ai >= 0 && args.ElementAtOrDefault(ai + 1) is { } br) return LinuxIpc.SendCommand("brightness:" + br) ? 0 : 1;
 
-        if (!args.Contains("--daemon") && LinuxIpc.SendCommand("show")) return 0;
-        if (args.Contains("--daemon") && LinuxIpc.SendCommand("ping"))
+        bool hasDisplay = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY"))
+                       || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"));
+        bool daemon = args.Contains("--daemon") || !hasDisplay;
+
+        if (!daemon && LinuxIpc.SendCommand("show")) return 0;
+        if (daemon && LinuxIpc.SendCommand("ping"))
         {
-            Console.WriteLine("Ember is already running.");
+            Console.WriteLine("SSCA daemon is already running" + (hasDisplay ? "." : " (no DISPLAY/WAYLAND_DISPLAY detected)."));
+            Console.WriteLine("Control commands: ssca --theme <id> | --brightness <0..100> | --next-screen | --blank | --quit");
             return 0;
         }
 
         StartBackend();
 
-        if (args.Contains("--daemon"))
+        if (daemon)
         {
+            if (!args.Contains("--daemon"))
+                Console.WriteLine("No DISPLAY/WAYLAND_DISPLAY detected; starting SSCA in headless daemon mode (Ctrl+C to stop).");
             var quit = new ManualResetEventSlim(false);
             Console.CancelKeyPress += (_, e) => { e.Cancel = true; quit.Set(); };
             AppDomain.CurrentDomain.ProcessExit += (_, _) => quit.Set();
-            ipc?.Start(cmd => HandleIpc(cmd, () => quit.Set()));
+            ipc?.Start(cmd => HandleIpc(cmd, () => quit.Set(), headless: true));
             quit.Wait();
             ShutdownNow();
             return 0;
@@ -100,13 +107,13 @@ public static class LinuxApp
 
     public static void StartGuiIpc()
     {
-        ipc?.Start(cmd => HandleIpc(cmd, () => Dispatcher.UIThread.Post(Quit)));
+        ipc?.Start(cmd => HandleIpc(cmd, () => Dispatcher.UIThread.Post(Quit), headless: false));
     }
 
-    static void HandleIpc(string cmd, Action onQuit)
+    static void HandleIpc(string cmd, Action onQuit, bool headless)
     {
         if (cmd == "ping") return;
-        if (cmd == "show") Dispatcher.UIThread.Post(() => App.ShowWindow());
+        if (cmd == "show") { if (!headless) Dispatcher.UIThread.Post(() => App.ShowWindow()); }
         else if (cmd == "quit") onQuit();
         else if (cmd == "next-screen") Engine.StepScreen();
         else if (cmd == "blank") Engine.Blank = !Engine.Blank;
