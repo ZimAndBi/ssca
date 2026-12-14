@@ -31,6 +31,12 @@ public static class LinuxApp
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Error("unhandled", (Exception)e.ExceptionObject);
         TaskScheduler.UnobservedTaskException += (_, e) => { Log.Error("task", e.Exception); e.SetObserved(); };
 
+        if (args.Contains("--help") || args.Contains("-h"))
+        {
+            PrintHelp();
+            return 0;
+        }
+
         int ai = Array.IndexOf(args, "--render");
         if (ai >= 0)
         {
@@ -43,13 +49,19 @@ public static class LinuxApp
         if (args.Contains("--demo")) SensorCatalog.Demo = true;
 
         // CLI commands forwarded to a running instance via Unix socket
-        if (args.Contains("--quit")) return LinuxIpc.SendCommand("quit") ? 0 : 1;
-        if (args.Contains("--next-screen")) return LinuxIpc.SendCommand("next-screen") ? 0 : 1;
-        if (args.Contains("--blank")) return LinuxIpc.SendCommand("blank") ? 0 : 1;
+        static int SendOrFail(string cmd)
+        {
+            if (LinuxIpc.SendCommand(cmd)) return 0;
+            Console.Error.WriteLine("SSCA is not running.");
+            return 1;
+        }
+        if (args.Contains("--quit")) return SendOrFail("quit");
+        if (args.Contains("--next-screen")) return SendOrFail("next-screen");
+        if (args.Contains("--blank")) return SendOrFail("blank");
         ai = Array.IndexOf(args, "--theme");
-        if (ai >= 0 && args.ElementAtOrDefault(ai + 1) is { } th) return LinuxIpc.SendCommand("theme:" + th) ? 0 : 1;
+        if (ai >= 0 && args.ElementAtOrDefault(ai + 1) is { } th) return SendOrFail("theme:" + th);
         ai = Array.IndexOf(args, "--brightness");
-        if (ai >= 0 && args.ElementAtOrDefault(ai + 1) is { } br) return LinuxIpc.SendCommand("brightness:" + br) ? 0 : 1;
+        if (ai >= 0 && args.ElementAtOrDefault(ai + 1) is { } br) return SendOrFail("brightness:" + br);
 
         bool hasDisplay = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY"))
                        || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"));
@@ -83,6 +95,37 @@ public static class LinuxApp
             .UsePlatformDetect()
             .LogToTrace();
         return builder.StartWithClassicDesktopLifetime(args);
+    }
+
+    static void PrintHelp()
+    {
+        Console.WriteLine($"""
+            SSCA {AppPaths.Version} — Turing Smart Screen 3.5" (TURZX) controller
+
+            Usage:
+              ssca                       Open GUI (or start headless daemon if no display)
+              ssca --daemon              Run headless in the background
+              ssca --demo                Use simulated sensor values
+
+            Live control (when running):
+              ssca --theme <id>          Switch theme (studio, aurora, clock, cores, ember,
+                                         latte, mono, neon, terminal, or custom theme id)
+              ssca --brightness <0..100> Set backlight brightness (%)
+              ssca --next-screen         Cycle Theme -> Claude Code -> Spotify -> Theme
+              ssca --blank               Toggle screen on/off
+              ssca --quit                Darken panel and exit cleanly
+
+            Diagnostics & tools:
+              ssca --selftest            Run built-in protocol, renderer, and theme tests
+              ssca --render <dir> [pl]   Render all themes and bandwidth report to PNGs
+              ssca --make-icon [path]    Generate Windows .ico from embedded logo
+              ssca -h, --help            Show this help message
+
+            Background service (systemd --user):
+              systemctl --user enable --now ssca
+              systemctl --user stop ssca
+              tail -f ~/.local/state/ember/ember.log
+            """);
     }
 
     public static void StartBackend()
