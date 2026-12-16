@@ -1,6 +1,6 @@
-"""Rebuilds the README images in docs/ from a built Ember.exe.
+"""Rebuilds the README images in docs/ from a built SSCA.exe.
 
-    python tools/make-docs.py path\\to\\Ember.exe
+    python tools/make-docs.py path\\to\\SSCA.exe
 
 Needs Pillow (pip install pillow). Quit Ember first: the UI screenshots need the single-instance lock.
 """

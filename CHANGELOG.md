@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Linux: SSCA runs on Debian, Ubuntu and Mint with its own Avalonia window, native sensors from `/proc`, `hwmon`, `drm` and NVML, Spotify through MPRIS2 and `.deb` packages for amd64 and arm64 with a udev rule and a systemd user service.
+- Headless mode on Linux: `ssca --daemon`, chosen on its own when there is no display. `--theme`, `--brightness`, `--next-screen`, `--blank` and `--quit` control a running instance, and `--help` lists them.
+- New sensor `net.ip`, the adapter's IPv4 address. Aurora shows it on its network card.
+- The app is now called SSCA. Settings and themes stay where they were (`%APPDATA%\Ember`, `~/.config/ember`).
+- Fixed: stopping the Linux service could exit before the panel was darkened.
+- Tmds.DBus.Protocol 0.21.3, which fixes a D-Bus signal spoofing and denial-of-service issue.
+
 ## 1.0.2 - 2026-10-24
 
 - Apps: Claude Code and Spotify get their own screens that take turns with the theme while they are in use (theme 15 s, each app 10 s, both adjustable). Each switch fades through black.

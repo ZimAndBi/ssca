@@ -83,7 +83,9 @@ public static class LinuxApp
                 Console.WriteLine("No DISPLAY/WAYLAND_DISPLAY detected; starting SSCA in headless daemon mode (Ctrl+C to stop).");
             var quit = new ManualResetEventSlim(false);
             Console.CancelKeyPress += (_, e) => { e.Cancel = true; quit.Set(); };
-            AppDomain.CurrentDomain.ProcessExit += (_, _) => quit.Set();
+            // On SIGTERM (systemctl stop) the runtime exits as soon as ProcessExit handlers return, so the panel
+            // has to be darkened here rather than after quit.Wait(). ShutdownNow runs only once.
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => { quit.Set(); ShutdownNow(); };
             ipc?.Start(cmd => HandleIpc(cmd, () => quit.Set(), headless: true));
             quit.Wait();
             ShutdownNow();

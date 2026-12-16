@@ -175,7 +175,7 @@ public sealed class LogindPowerMonitor : IDisposable
                         if (ex != null) return;
                         if (goingToSleep) engine.Suspend();
                         else engine.Resume();
-                    });
+                    }, ObserverFlags.None, emitOnCapturedContext: false);
             }
             catch (Exception e) { Log.Warn("logind monitor unavailable: " + e.Message); }
         });

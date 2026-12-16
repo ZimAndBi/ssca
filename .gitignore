@@ -5,3 +5,7 @@ dist/
 *.user
 .vs/
 .DS_Store
+.avalonia-build-tasks/
+# Files the .NET tooling / self-test drop in the repo when HOME or APPDATA points here
+/Library/
+/Ember/
