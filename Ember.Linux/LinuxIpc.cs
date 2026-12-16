@@ -41,7 +41,27 @@ public sealed class LinuxIpc : IDisposable
         }
     }
 
-    public void Start(Action<string> onCommand)
+    /// Sends a command and waits briefly for a one-line reply. Null when nothing is listening or the running
+    /// instance doesn't answer (older versions never did).
+    public static string? Query(string cmd, int timeoutMs = 1000)
+    {
+        if (!File.Exists(SocketPath)) return null;
+        try
+        {
+            using var s = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified) { ReceiveTimeout = timeoutMs };
+            s.Connect(new UnixDomainSocketEndPoint(SocketPath));
+            s.Send(Encoding.UTF8.GetBytes(cmd + "\n"));
+            using var sr = new StreamReader(new NetworkStream(s, ownsSocket: false), Encoding.UTF8);
+            return sr.ReadLine()?.Trim();
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// The handler's return value, if not null, is written back to the client as one line.
+    public void Start(Func<string, string?> onCommand)
     {
         try { if (File.Exists(SocketPath)) File.Delete(SocketPath); } catch { }
         server = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
@@ -55,9 +75,12 @@ public sealed class LinuxIpc : IDisposable
                 try
                 {
                     using var client = await server.AcceptAsync(cts.Token);
-                    using var sr = new StreamReader(new NetworkStream(client, ownsSocket: false), Encoding.UTF8);
+                    using var stream = new NetworkStream(client, ownsSocket: false);
+                    using var sr = new StreamReader(stream, Encoding.UTF8);
                     var line = await sr.ReadLineAsync(cts.Token);
-                    if (!string.IsNullOrWhiteSpace(line)) onCommand(line.Trim());
+                    if (string.IsNullOrWhiteSpace(line)) continue;
+                    var reply = onCommand(line.Trim());
+                    if (reply != null) await stream.WriteAsync(Encoding.UTF8.GetBytes(reply + "\n"), cts.Token);
                 }
                 catch (OperationCanceledException) { break; }
                 catch (Exception e) { Log.Warn("ipc: " + e.Message); }

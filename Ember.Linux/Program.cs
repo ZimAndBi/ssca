@@ -67,7 +67,16 @@ public static class LinuxApp
                        || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"));
         bool daemon = args.Contains("--daemon") || !hasDisplay;
 
-        if (!daemon && LinuxIpc.SendCommand("show")) return 0;
+        if (!daemon)
+        {
+            // A headless daemon has no window to show, and only one process can hold the panel's port.
+            if (LinuxIpc.Query("mode") == "daemon")
+            {
+                ReportDaemonRunning();
+                return 1;
+            }
+            if (LinuxIpc.SendCommand("show")) return 0;
+        }
         if (daemon && LinuxIpc.SendCommand("ping"))
         {
             Console.WriteLine("SSCA daemon is already running" + (hasDisplay ? "." : " (no DISPLAY/WAYLAND_DISPLAY detected)."));
@@ -97,6 +106,17 @@ public static class LinuxApp
             .UsePlatformDetect()
             .LogToTrace();
         return builder.StartWithClassicDesktopLifetime(args);
+    }
+
+    static void ReportDaemonRunning()
+    {
+        const string title = "SSCA is already running in the background";
+        const string body = "Stop the background service to open the window: systemctl --user stop ssca (or ssca --quit), then start SSCA again.";
+        Console.Error.WriteLine(title + ".");
+        Console.Error.WriteLine(body);
+        // Started from the application menu there is no terminal to read that, so try a desktop notification too.
+        try { Process.Start(new ProcessStartInfo("notify-send", ["-a", "SSCA", "-i", "ssca", title, body]) { UseShellExecute = false })?.Dispose(); }
+        catch { }
     }
 
     static void PrintHelp()
@@ -155,9 +175,10 @@ public static class LinuxApp
         ipc?.Start(cmd => HandleIpc(cmd, () => Dispatcher.UIThread.Post(Quit), headless: false));
     }
 
-    static void HandleIpc(string cmd, Action onQuit, bool headless)
+    static string? HandleIpc(string cmd, Action onQuit, bool headless)
     {
-        if (cmd == "ping") return;
+        if (cmd == "ping") return null;
+        if (cmd == "mode") return headless ? "daemon" : "gui";
         if (cmd == "show") { if (!headless) Dispatcher.UIThread.Post(() => App.ShowWindow()); }
         else if (cmd == "quit") onQuit();
         else if (cmd == "next-screen") Engine.StepScreen();
@@ -173,6 +194,7 @@ public static class LinuxApp
             Cfg.Save();
             Engine.Poke();
         }
+        return null;
     }
 
     static void WatchThemes()

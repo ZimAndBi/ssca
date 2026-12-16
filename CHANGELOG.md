@@ -7,6 +7,7 @@
 - New sensor `net.ip`, the adapter's IPv4 address. Aurora shows it on its network card.
 - The app is now called SSCA. Settings and themes stay where they were (`%APPDATA%\Ember`, `~/.config/ember`).
 - Fixed: stopping the Linux service could exit before the panel was darkened.
+- Fixed: opening the window on Linux while the background service ran did nothing. It now says the service is running and how to stop it, in the terminal and as a desktop notification.
 - Tmds.DBus.Protocol 0.21.3, which fixes a D-Bus signal spoofing and denial-of-service issue.
 
 ## 1.0.2 - 2026-10-24
